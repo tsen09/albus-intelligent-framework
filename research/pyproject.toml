@@ -1,0 +1,180 @@
+# ============================================================================
+# Albus - Research & Experimentation
+# ============================================================================
+
+# ============================================================================
+# Project Metadata
+# ============================================================================
+
+[project]
+name = "albus-research"
+version = "0.1.0"
+description = "Research, experimentation, and proofs of concept for the Albus Intelligent Application Framework."
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT"
+
+# ============================================================================
+# Research Dependencies
+# ============================================================================
+
+dependencies = [
+    # Scientific Computing
+    "numpy",
+    "scipy",
+
+    # Data Processing
+    "pandas",
+
+    # Data Visualization
+    "matplotlib",
+    "seaborn",
+
+    # Configuration & Data Validation
+    "pydantic>=2,<3",
+    "pydantic-settings",
+    "python-dotenv",
+    "pyyaml",
+
+    # HTTP & API Communication
+    "httpx",
+
+    # Utilities
+    "rich",
+    "tqdm",
+]
+
+# ============================================================================
+# Development Dependencies
+# ============================================================================
+
+[dependency-groups]
+dev = [
+    # Jupyter Environment
+    "jupyterlab",
+    "ipykernel",
+    "ipywidgets",
+    "nbconvert",
+
+    # Notebook Version Control
+    "nbdime",
+    "nbstripout",
+
+    # Code Quality
+    "ruff",
+    "pyright",
+
+    # Testing
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+
+    # Dependency Security
+    "pip-audit",
+]
+
+# ============================================================================
+# UV Configuration
+# ============================================================================
+
+[tool.uv]
+package = false
+
+# ============================================================================
+# Ruff Configuration
+# ============================================================================
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+extend-exclude = [
+    ".venv",
+    ".ipynb_checkpoints",
+    "outputs",
+    "results",
+    "artifacts",
+    "cache",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # Pyflakes
+    "I",      # Import sorting
+    "B",      # flake8-bugbear
+    "UP",     # Python modernization
+    "SIM",    # Code simplification
+]
+
+[tool.ruff.lint.per-file-ignores]
+"*.ipynb" = [
+    "E402",   # Imports may appear in later notebook cells
+    "E501",   # Long lines in exploratory notebooks
+    "F401",   # Imports retained for interactive exploration
+    "F811",   # Redefinitions during experimentation
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+docstring-code-format = true
+
+# ============================================================================
+# Pyright Configuration
+# ============================================================================
+
+[tool.pyright]
+pythonVersion = "3.13"
+typeCheckingMode = "basic"
+
+venvPath = "."
+venv = ".venv"
+
+exclude = [
+    "**/.venv",
+    "**/__pycache__",
+    "**/.ipynb_checkpoints",
+    "**/outputs",
+    "**/results",
+    "**/artifacts",
+    "**/cache",
+]
+
+# ============================================================================
+# Pytest Configuration
+# ============================================================================
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+asyncio_mode = "auto"
+
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+]
+
+norecursedirs = [
+    ".venv",
+    ".ipynb_checkpoints",
+    "outputs",
+    "results",
+    "artifacts",
+    "cache",
+]
+
+markers = [
+    "unit: Unit tests for research implementations",
+    "integration: Integration tests requiring external components",
+    "slow: Computationally expensive experiments",
+    "external: Tests requiring external services or APIs",
+    "gpu: Tests requiring GPU resources",
+]
