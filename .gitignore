@@ -221,3 +221,35 @@ __marimo__/
 
 # PyCharm project files
 .idea/
+
+# ============================================================================
+# Research & Experimentation
+# ============================================================================
+
+# Python virtual environments
+.venv/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# IPython artifacts
+.ipython/
+
+# Research-generated artifacts
+research/**/outputs/
+research/**/results/
+research/**/artifacts/
+research/**/logs/
+research/**/cache/
+research/**/checkpoints/
+
+# Model weights
+research/**/*.safetensors
+research/**/*.gguf
+research/**/*.ckpt
+research/**/*.pt
+research/**/*.pth
+
+# Environment variables and secrets
+.env.*
+!.env.example
