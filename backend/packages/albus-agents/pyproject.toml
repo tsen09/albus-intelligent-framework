@@ -1,0 +1,159 @@
+# ============================================================================
+# Albus Agents - Agent Development and Orchestration
+# ============================================================================
+
+# ============================================================================
+# Project Metadata
+# ============================================================================
+
+[project]
+name = "albus-agents"
+version = "0.1.0"
+description = "A modular agent development and orchestration package for the Albus Intelligent Application Framework."
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT"
+
+authors = [
+    { name = "Tanmoy Sen" },
+]
+
+keywords = [
+    "albus",
+    "artificial-intelligence",
+    "agentic-ai",
+    "autonomous-agents",
+    "conversational-ai",
+    "large-language-models",
+    "langchain",
+    "langgraph",
+    "tool-calling",
+    "model-context-protocol",
+    "agent-orchestration",
+]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+# ============================================================================
+# Core Dependencies
+# ============================================================================
+
+dependencies = [
+
+    # Albus shared infrastructure
+    "albus-shared",
+
+    # Agent development and orchestration
+    "langchain>=1.0.0",
+    "langchain-core>=1.0.0",
+    "langgraph>=1.0.0",
+
+    # Configuration and data validation
+    "pydantic>=2.0.0,<3.0.0",
+    "pydantic-settings>=2.0.0,<3.0.0",
+
+]
+
+# ============================================================================
+# Optional Dependencies
+# ============================================================================
+
+[project.optional-dependencies]
+
+# ----------------------------------------------------------------------------
+# Model Providers
+# ----------------------------------------------------------------------------
+
+openai = [
+    "langchain-openai",
+]
+
+openrouter = [
+    "langchain-openrouter",
+]
+
+# ----------------------------------------------------------------------------
+# Web Search Tools
+# ----------------------------------------------------------------------------
+
+search = [
+    "langchain-tavily",
+]
+
+# ----------------------------------------------------------------------------
+# Model Context Protocol
+# ----------------------------------------------------------------------------
+
+mcp = [
+    "mcp",
+    "langchain-mcp-adapters",
+]
+
+# ----------------------------------------------------------------------------
+# Persistent Memory
+# ----------------------------------------------------------------------------
+
+postgres = [
+    "langgraph-checkpoint-postgres",
+    "psycopg[binary,pool]>=3.2.0",
+]
+
+# ----------------------------------------------------------------------------
+# All Optional Capabilities
+# ----------------------------------------------------------------------------
+
+all = [
+    "albus-agents[openai,anthropic,google,ollama,search,mcp,postgres]",
+]
+
+# ============================================================================
+# Project URLs
+# ============================================================================
+
+[project.urls]
+Homepage = "https://github.com/tsen09/albus-intelligent-framework"
+Repository = "https://github.com/tsen09/albus-intelligent-framework"
+Issues = "https://github.com/tsen09/albus-intelligent-framework/issues"
+
+# ============================================================================
+# UV Workspace Configuration
+# ============================================================================
+
+[tool.uv.sources]
+albus-shared = { workspace = true }
+
+# ============================================================================
+# Build System
+# ============================================================================
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# ============================================================================
+# Package Discovery
+# ============================================================================
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/albus"]
+
+# ============================================================================
+# Source Distribution
+# ============================================================================
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/README.md",
+    "/pyproject.toml",
+]
