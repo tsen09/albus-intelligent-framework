@@ -49,6 +49,7 @@ dependencies = [
     "boto3>=1.44.18",
     "tiktoken>=0.14.0",
     "langchain-mcp-adapters>=0.3.2",
+    "langchain-openrouter>=0.3.0",
 ]
 
 # ============================================================================
