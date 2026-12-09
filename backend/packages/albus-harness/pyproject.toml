@@ -1,5 +1,5 @@
 # ============================================================================
-# Albus Agents - Agent Development and Orchestration
+# Albus Harness - Intelligent Agent Runtime and Tool Integration
 # ============================================================================
 
 # ============================================================================
@@ -7,9 +7,9 @@
 # ============================================================================
 
 [project]
-name = "albus-agents"
+name = "albus-harness"
 version = "0.1.0"
-description = "A modular agent development and orchestration package for the Albus Intelligent Application Framework."
+description = "A modular agent harness for building, executing, and managing intelligent agents and tools within the Albus Intelligent Application Framework."
 readme = "README.md"
 requires-python = ">=3.13"
 license = "MIT"
@@ -22,14 +22,18 @@ keywords = [
     "albus",
     "artificial-intelligence",
     "agentic-ai",
+    "agent-harness",
+    "agent-runtime",
     "autonomous-agents",
     "conversational-ai",
     "large-language-models",
     "langchain",
     "langgraph",
     "tool-calling",
+    "tool-integration",
     "model-context-protocol",
     "agent-orchestration",
+    "intelligent-applications",
 ]
 
 classifiers = [
@@ -39,6 +43,8 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Libraries",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
@@ -99,7 +105,7 @@ mcp = [
 ]
 
 # ----------------------------------------------------------------------------
-# Persistent Memory
+# Persistent Memory and Checkpointing
 # ----------------------------------------------------------------------------
 
 postgres = [
@@ -112,7 +118,7 @@ postgres = [
 # ----------------------------------------------------------------------------
 
 all = [
-    "albus-agents[openai,anthropic,google,ollama,search,mcp,postgres]",
+    "albus-harness[openai,openrouter,search,mcp,postgres]",
 ]
 
 # ============================================================================
@@ -123,6 +129,7 @@ all = [
 Homepage = "https://github.com/tsen09/albus-intelligent-framework"
 Repository = "https://github.com/tsen09/albus-intelligent-framework"
 Issues = "https://github.com/tsen09/albus-intelligent-framework/issues"
+Documentation = "https://github.com/tsen09/albus-intelligent-framework/tree/main/backend/packages/albus-harness"
 
 # ============================================================================
 # UV Workspace Configuration
