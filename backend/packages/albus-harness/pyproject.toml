@@ -1,11 +1,15 @@
 # ============================================================================
-# Albus Harness - Modular Python Backend Framework
+# Albus Harness - Intelligent Agent Runtime and Tool Integration
+# ============================================================================
+
+# ============================================================================
+# Project Metadata
 # ============================================================================
 
 [project]
 name = "albus-harness"
 version = "0.1.0"
-description = "Reusable conversational agents, tool integration, lifecycle hooks, and workflow orchestration for the Albus Modular Python Backend Framework."
+description = "A modular agent harness for building, executing, and managing intelligent agents and tools within the Albus Intelligent Application Framework."
 readme = "README.md"
 requires-python = ">=3.13"
 license = "MIT"
@@ -16,130 +20,147 @@ authors = [
 
 keywords = [
     "albus",
+    "artificial-intelligence",
+    "agentic-ai",
+    "agent-harness",
+    "agent-runtime",
+    "autonomous-agents",
     "conversational-ai",
-    "agent-framework",
-    "agent-orchestration",
-    "multi-agent-systems",
-    "tool-calling",
-    "workflow-orchestration",
+    "large-language-models",
     "langchain",
     "langgraph",
+    "tool-calling",
+    "tool-integration",
     "model-context-protocol",
+    "agent-orchestration",
+    "intelligent-applications",
 ]
 
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
-    "Intended Audience :: Information Technology",
+    "Intended Audience :: Science/Research",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
-    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Libraries",
     "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
-# ----------------------------------------------------------------------------
-# Core runtime
-# ----------------------------------------------------------------------------
+# ============================================================================
+# Core Dependencies
+# ============================================================================
 
 dependencies = [
-    "langchain>=1.0,<2",
-    "langchain-core>=1.0,<2",
-    "langgraph>=1.0,<2",
-    "pydantic>=2.10,<3",
-    "pydantic-settings>=2.7,<3",
+
+    # Albus shared infrastructure
+    "albus-shared",
+
+    # Agent development and orchestration
+    "langchain>=1.0.0",
+    "langchain-core>=1.0.0",
+    "langgraph>=1.0.0",
+
+    # Configuration and data validation
+    "pydantic>=2.0.0,<3.0.0",
+    "pydantic-settings>=2.0.0,<3.0.0",
+
 ]
+
+# ============================================================================
+# Optional Dependencies
+# ============================================================================
+
+[project.optional-dependencies]
+
+# ----------------------------------------------------------------------------
+# Model Providers
+# ----------------------------------------------------------------------------
+
+openai = [
+    "langchain-openai",
+]
+
+openrouter = [
+    "langchain-openrouter",
+]
+
+# ----------------------------------------------------------------------------
+# Web Search Tools
+# ----------------------------------------------------------------------------
+
+search = [
+    "langchain-tavily",
+]
+
+# ----------------------------------------------------------------------------
+# Model Context Protocol
+# ----------------------------------------------------------------------------
+
+mcp = [
+    "mcp",
+    "langchain-mcp-adapters",
+]
+
+# ----------------------------------------------------------------------------
+# Persistent Memory and Checkpointing
+# ----------------------------------------------------------------------------
+
+postgres = [
+    "langgraph-checkpoint-postgres",
+    "psycopg[binary,pool]>=3.2.0",
+]
+
+# ----------------------------------------------------------------------------
+# All Optional Capabilities
+# ----------------------------------------------------------------------------
+
+all = [
+    "albus-harness[openai,openrouter,search,mcp,postgres]",
+]
+
+# ============================================================================
+# Project URLs
+# ============================================================================
 
 [project.urls]
 Homepage = "https://github.com/tsen09/albus-intelligent-framework"
 Repository = "https://github.com/tsen09/albus-intelligent-framework"
 Issues = "https://github.com/tsen09/albus-intelligent-framework/issues"
+Documentation = "https://github.com/tsen09/albus-intelligent-framework/tree/main/backend/packages/albus-harness"
 
-# ----------------------------------------------------------------------------
-# Optional integrations
-# Install only the providers and capabilities required by the deployment.
-# ----------------------------------------------------------------------------
+# ============================================================================
+# UV Workspace Configuration
+# ============================================================================
 
-[project.optional-dependencies]
-openai = [
-    "langchain-openai>=1.0,<2",
-]
-anthropic = [
-    "langchain-anthropic>=1.0,<2",
-]
-mcp = [
-    "langchain-mcp-adapters>=0.1",
-    "mcp>=1.9,<2",
-]
+[tool.uv.sources]
+albus-shared = { workspace = true }
 
-postgres = [
-    "psycopg[binary,pool]>=3.2,<4",
-    "langgraph-checkpoint-postgres>=3.0,<4",
-]
-
-# ----------------------------------------------------------------------------
-# Development and testing
-# ----------------------------------------------------------------------------
-
-[dependency-groups]
-dev = [
-    "pytest>=8.3",
-    "pytest-asyncio>=1.0",
-    "pytest-cov>=6",
-    "ruff>=0.11",
-    "pyright>=1.1.400",
-]
-
-# ----------------------------------------------------------------------------
-# Build configuration
-# The distribution is albus-harness. Its Python modules share the albus namespace.
-# ----------------------------------------------------------------------------
+# ============================================================================
+# Build System
+# ============================================================================
 
 [build-system]
-requires = ["uv_build>=0.13.13,<0.14"]
-build-backend = "uv_build"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[tool.uv.build-backend]
-module-name = "albus"
-module-root = "src"
-namespace = true
+# ============================================================================
+# Package Discovery
+# ============================================================================
 
-# ----------------------------------------------------------------------------
-# Test configuration
-# ----------------------------------------------------------------------------
+[tool.hatch.build.targets.wheel]
+packages = ["src/albus"]
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-asyncio_mode = "auto"
-addopts = "-ra --strict-markers"
-markers = [
-    "unit: isolated component tests",
-    "integration: tests involving multiple components or services",
-    "smoke: end-to-end checks of essential workflows",
+# ============================================================================
+# Source Distribution
+# ============================================================================
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/README.md",
+    "/pyproject.toml",
 ]
-
-[tool.coverage.run]
-branch = true
-source = ["src/albus"]
-
-[tool.coverage.report]
-show_missing = true
-skip_empty = true
-
-# ----------------------------------------------------------------------------
-# Code quality
-# ----------------------------------------------------------------------------
-
-[tool.ruff]
-target-version = "py313"
-line-length = 100
-src = ["src", "tests"]
-
-[tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I", "B", "UP", "ASYNC"]
-
-[tool.pyright]
-pythonVersion = "3.13"
-typeCheckingMode = "standard"
-include = ["src", "tests"]
-extraPaths = ["src"]
