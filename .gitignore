@@ -253,3 +253,4 @@ research/**/*.pth
 # Environment variables and secrets
 .env.*
 !.env.example
+/backend/tests/quick_tests/

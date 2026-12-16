@@ -1,319 +1,372 @@
-# Kathy configuration
+# Albus configuration
 
-`kathy.shared.config` gives Kathy's applications and agents a validated view of the selected environment. Use `get_settings()` in application code and `load_settings()` when you need an independent snapshot.
+`albus.shared.config` gives the backend a validated `Settings` object for the selected environment. Use `get_settings()` at the application boundary, then pass the relevant section to the component that needs it. For example, the server reads `settings.application` and the connection pool uses `settings.database`.
+
+Albus uses one internal PostgreSQL database per environment.
 
 **Where to make changes**
 
 | I want to… | Where to start |
 |---|---|
-| Run Kathy locally | [Quick start](#quick-start) |
-| Change a default for every environment | [base.toml](../../../../../../config/base.toml) |
-| Change one deployment | [Environment files](#environment-files) |
-| Switch the model for one agent | [Configure agents and models](#configure-agents-and-models) |
-| Use a setting in Python | [Python API](#python-api) |
-| Diagnose a startup failure | [Troubleshooting](#troubleshooting) |
+| Run Albus locally | [Quick start](#quick-start) |
+| Change the server port for one deployment | [Environment files](#environment-files) |
+| Understand which value wins | [Precedence and merging](#precedence-and-merging) |
+| Configure a conversation agent | [Configure agents and models](#configure-agents-and-models) |
+| Read validated settings in a service | [Python API](#python-api) |
+| Check which fields my checkout supports | [Settings reference](#settings-reference) |
+| Diagnose missing database credentials | [Troubleshooting](#troubleshooting) |
 
 ## Quick start
 
-Run the shell commands below from the repository root. The setup script prepares Python 3.13 and installs the local packages, including `kathy-shared`, into `../../../../../../.venv`.
+Run these commands from the repository root. The setup script prepares Python 3.13 and installs the backend, `albus-shared`, and `albus-harness` into `backend/.venv`.
 
 ```bash
-bash kathy.sh setup
+bash albus.sh setup
 ```
 
-Create or edit the repository's root `../../../../../../../.env`. Keep existing values you need. Replace both placeholders with real credentials for development and keep this file out of Git.
+Edit the root `.env` file, preserving any existing settings. Replace the placeholder with the password provisioned for your local application role. Keep this file out of version control.
 
 ```dotenv
 ENV=development
-KATHY_DATABASE__USERNAME=kathy
-KATHY_DATABASE__PASSWORD="replace-with-local-database-password"
-OPENROUTER_API_KEY="replace-with-openrouter-key"
+ALBUS_DATABASE__USERNAME=albus_app
+ALBUS_DATABASE__PASSWORD="replace-with-local-database-password"
 ```
 
-The supplied development configuration selects PostgreSQL at `localhost:5432` with database `kathy_dev`. Both enabled agents use OpenRouter. If your database is elsewhere, set `KATHY_DATABASE__HOST` and `KATHY_DATABASE__PORT`.
+These examples use the `ALBUS_` prefix and two underscores between nested fields. The Python loader must map these names to `database.username` and `database.password`. If either field is missing during validation, follow the [credential checks](#missing-database-credentials) before changing the database role.
+
+Review the existing sections in `backend/config/development.toml`. The following example shows local values. Edit any existing tables in place to avoid duplicate TOML headers.
+
+```toml
+[application]
+name = "Albus"
+host = "127.0.0.1"
+port = 8000
+debug = true
+reload = true
+
+[database]
+driver = "postgresql+asyncpg"
+host = "localhost"
+port = 5432
+name = "albus_dev"
+
+[logging]
+level = "INFO"
+console_enabled = true
+file_enabled = true
+directory = "logs"
+```
 
 ### Check the configuration before starting the server
 
+Run the settings check in a subshell so your terminal stays at the repository root.
+
 ```bash
-backend/.venv/bin/python - <<'PY'
-from kathy.shared.config import get_settings
+(
+    cd backend || exit 1
+    uv run --env-file ../.env python - <<'PY'
+from albus.shared.config import get_settings
 
 settings = get_settings()
-print(settings.environment.value, settings.application.port)
-for name, agent in settings.agents.items():
-    if agent.enabled:
-        profile = settings.model_for(name)
-        print(name, profile.provider, profile.model)
+print("Application", settings.application.host, settings.application.port)
+print("Database", settings.database.host, settings.database.port, settings.database.name)
 PY
+)
 ```
 
-With the supplied development files and no other overrides, expect this output.
-
-```text
-development 8000
-kathy_lead openrouter openai/gpt-5-mini
-text_to_sql_agent openrouter openai/gpt-5-mini
-```
-
-This check validates settings and the presence of required credentials. It makes no database or model requests. Start the application separately.
+Check the resolved host, port, and database name before starting the server. Successful settings validation leaves database connectivity and permissions to be checked separately. See [Albus database access](../database/README.md) for role provisioning and connection checks.
 
 ```bash
-./kathy.sh run
+bash albus.sh run
 ```
 
 ## Environment files
 
-Kathy always reads [base.toml](../../../../../../config/base.toml) and exactly one environment file. Both must exist. Set `ENV` explicitly using one of the lowercase names below.
+Set `ENV` explicitly.
 
-| ENV | File | Default database | Lead / Text-to-SQL profiles | Required provider keys |
-|---|---|---|---|---|
-| `development` | [development.toml](../../../../../../config/development.toml) | `kathy_dev` | `router_mini` / `router_mini` | `OPENROUTER_API_KEY` |
-| `testing` | [testing.toml](../../../../../../config/testing.toml) | `kathy_test` | `fixture` / `fixture` | None |
-| `staging` | [staging.toml](../../../../../../config/staging.toml) | `kathy_staging` | `anthropic_sonnet` / `openai_mini` | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` |
-| `production` | [production.toml](../../../../../../config/production.toml) | `kathy_prod` | `anthropic_sonnet` / `openai_mini` | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` |
-
-Every environment requires a database username and nonblank password. Staging and production also require `KATHY_DATABASE__HOST`. Supply these through the deployment environment or its secret manager. The default `../../../../../../../.env` can be absent when the process supplies everything.
-
-**Keep test data isolated.** Selecting `ENV=testing` still applies database overrides from the process and `../../../../../../../.env`. Check the resolved host and database name before running tests that write data.
+Use the same section names across environments. For example, to change the development port, edit `port` inside the existing `[application]` table in `development.toml`. Leave the production file unchanged.
 
 ## Configuration loading lifecycle
 
-Importing the package performs no configuration I/O. The first call to `get_settings()` loads and validates the configuration. Subsequent calls in that process reuse it.
+The [launcher](../../../../../../../scripts/run.sh) and a direct Python call enter the configuration process at different points. The launcher prepares the process environment and checks the selected file. The settings package builds and validates the Python object.
 
 ```mermaid
 flowchart TD
-    A["get_settings()"] --> B{"Cached snapshot?"}
-    B -->|Yes| Z["Return Settings"]
-    B -->|No| C["load_settings()"]
-    D["Direct load_settings() call"] --> C
-    C --> E["Resolve paths and read .env"]
-    E --> F["Overlay process variables and select ENV"]
-    F --> G["Merge base.toml and ENV.toml"]
-    G --> H["Apply nested variables, then Python overrides"]
-    H --> I["Validate fields and model references"]
-    I --> J["Resolve credentials for enabled agents"]
-    J --> K{"Called via get_settings()?"}
-    K -->|Yes| L["Cache snapshot in this process"]
-    L --> Z
-    K -->|No| Z
+    A["albus.sh run"] --> B["Resolve paths and load dotenv"]
+    B --> C["Check ENV and selected TOML file"]
+    C --> D["get_settings()"]
+    E["Python test with uv --env-file"] --> D
+    D --> F["load_settings() on first load"]
+    F --> G{"Settings valid?"}
+    G -->|Yes| H["Return Settings"]
+    G -->|No| I["Raise ConfigurationError"]
+    H --> J["Read application, database and logging sections"]
 ```
 
-A failed load raises `ConfigurationError` and leaves no new cached snapshot. The launcher also checks `ENV` and file paths before calling the package. Uvicorn workers build their own snapshots.
+The diagram follows the installed configuration package. If the package or its `get_settings` entry point is absent, the launcher has a separate fallback that reads only server options. A validation error from `get_settings()` stops startup.
 
 ### Precedence and merging
 
-Higher rows win when two sources set the same field.
+The launcher resolves values in two stages.
 
-| Priority | Source | Example |
-|---|---|---|
-| 1 | Explicit `load_settings(overrides=...)` | `{"application": {"port": 9100}}` |
-| 2 | Process environment | `KATHY_APPLICATION__PORT=9000` |
-| 3 | Root `../../../../../../../.env` | `KATHY_APPLICATION__PORT=8500` |
-| 4 | Selected TOML | `[application]` in `development.toml` |
-| 5 | Shared TOML | `[application]` in `base.toml` |
+| Stage | Behavior |
+|---|---|
+| Process environment | An exported value wins over the same key in the dotenv file, even when the exported value is empty. |
+| Environment selection | The resulting `ENV` selects exactly one environment file. |
+| Python settings | [loader.py](loader.py) and [settings.py](settings.py) determine how TOML values, environment variables and any explicit overrides are combined. |
+| Server fallback | For each server option, the fallback uses an environment override first, then the selected TOML file, then `base.toml` if present. |
 
-Tables merge recursively. A development override of `application.port` preserves the inherited host, name and other fields. Scalars and lists replace earlier values. Select the environment with `ENV` before the merge. Python field overrides cannot change which file was read.
+For example, if the shell sets `ENV=testing` and the root `.env` sets `ENV=development`, the launcher selects `testing.toml`. Other values from the root file can still apply. Confirm the resolved database before running tests that write data.
 
-Use uppercase `KATHY_` followed by the field path, with **two underscores** between levels. Pydantic converts values such as `9000` and `false` to the declared types.
+To check whether the Python loader accepts a port override, run this from the repository root. A successful check prints `9000`.
 
 ```bash
-KATHY_APPLICATION__PORT=9000 KATHY_APPLICATION__RELOAD=false ./kathy.sh run
-KATHY_LOGGING__LEVEL=DEBUG ./kathy.sh run
-KATHY_TEXT_TO_SQL__MAX_RESULT_ROWS=50 ./kathy.sh run
+(
+    cd backend || exit 1
+    ALBUS_APPLICATION__PORT=9000 uv run --env-file ../.env python - <<'PY'
+from albus.shared.config import get_settings
+
+print(get_settings().application.port)
+PY
+)
 ```
 
 ### File discovery and the launcher
 
-- `run.sh` defaults `KATHY_CONFIG_DIR` to `../../../../../../config` and `KATHY_ENV_FILE` to the root `.env`. Set custom paths in the shell **before** launching. Paths are chosen before reading `.env`.
-- Direct Python calls from the repository root or `../../../../../..` find the standard layout automatically. From a notebook or another directory, pass explicit paths or export the two path variables.
-- The Python loader reads dotenv values without changing `os.environ`. The launcher also loads them into its process for child applications. Existing process values win, even when empty. Dotenv interpolation is disabled, so use literal values.
-- `KATHY_APP_MODULE` selects the Uvicorn entry point in `run.sh`. It is separate from the application settings model.
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ENV` | Required | Select the environment. |
+| `ALBUS_CONFIG_DIR` | `backend/config` | Locate the TOML files. |
+| `ALBUS_ENV_FILE` | Repository root `.env` | Select the dotenv file. A custom file must exist. |
+| `ALBUS_APP_MODULE` | `app.main:app` if `backend/app/main.py` exists, otherwise `src.main:app` | Select the Uvicorn import target. |
+
+Set custom paths in the shell before launch. Relative paths resolve from the caller’s working directory. The launcher selects these paths before reading dotenv values.
+
+```bash
+ENV=testing bash albus.sh run
+ALBUS_CONFIG_DIR=backend/config ALBUS_ENV_FILE=.env.local bash albus.sh run
+```
+
+Selecting `testing` still allows existing environment variables to affect the database target. Use separate test credentials and check the resolved database name.
+
+The launcher disables dotenv interpolation. Use literal values in the file. For direct tests, supply the dotenv path explicitly to `uv` so the test process receives the variables.
 
 ## Configure agents and models
 
-An agent selects a **profile**. The profile specifies the model identifier, token limit and **provider**. The provider tells Kathy which environment variable holds the API key.
+**Optional harness integration.** The following example defines a profile convention for `ConversationAgent`. Use it if your installed settings model declares `llm` and `agents` and your harness supports profile selection. The [settings reference](#settings-reference) includes a command to inspect the available fields.
 
-### Switch one agent
+A provider identifies the adapter and the environment variable holding its credential. A profile pairs that provider with a model and output limit. An agent selects a profile by name.
 
-For a single development run, supply `ANTHROPIC_API_KEY` alongside the existing OpenRouter key, then run the following command.
-
-```bash
-KATHY_AGENTS__TEXT_TO_SQL_AGENT__MODEL_PROFILE=anthropic_sonnet ./kathy.sh run
-```
-
-For a persistent change, edit the existing section in `development.toml`. TOML rejects duplicate table headers.
+Define shared profiles in `base.toml`.
 
 ```toml
-[agents.text_to_sql_agent]
-model_profile = "anthropic_sonnet"
-```
+[llm.providers.openrouter]
+api_key_env = "OPENROUTER_API_KEY"
+base_url = "https://openrouter.ai/api/v1"
 
-The lead keeps using OpenRouter. Only Text-to-SQL moves to Anthropic. Repeat the quick-start check to verify both assignments.
+[llm.providers.openai]
+api_key_env = "OPENAI_API_KEY"
 
-### Add a profile without changing other agents
+[llm.profiles.router_mini]
+provider = "openrouter"
+model = "openai/gpt-5-mini"
+max_output_tokens = 4096
 
-Add this new table to `base.toml` for reuse across environments, or to one environment file for a local experiment.
-
-```toml
-[llm.profiles.sql_mini]
+[llm.profiles.openai_mini]
 provider = "openai"
 model = "gpt-5-mini"
 max_output_tokens = 4096
 ```
 
-Set the existing agent's `model_profile` to `"sql_mini"` and provide `OPENAI_API_KEY`. Editing a shared profile affects every agent referencing it. A provider-specific model ID can contain punctuation even though profile names use lowercase identifiers.
-
-### Register a provider or agent
-
-The following templates show the supported fields. Replace the example endpoint and model ID with values supported by your adapter before enabling the agent.
+Select a profile for `ConversationAgent` in `development.toml`.
 
 ```toml
-[llm.providers.example]
-api_key_env = "EXAMPLE_API_KEY"
-base_url = "https://example.invalid/v1"
-
-[llm.profiles.example_summary]
-provider = "example"
-model = "example-model"
-max_output_tokens = 2048
-
-[agents.summary_agent]
-enabled = false
-model_profile = "example_summary"
-streaming_enabled = false
-max_tool_calls = 0
+[agents.conversation_agent]
+enabled = true
+model_profile = "router_mini"
+streaming_enabled = true
+max_tool_calls = 4
 execution_timeout_seconds = 60
 ```
 
-- Provider, profile and agent names must match `^[a-z][a-z0-9_]*$`. Use single underscores within names to keep environment overrides unambiguous.
-- Every profile must reference an existing provider. Every agent, including a disabled one, must reference an existing profile.
-- Enabled non-mock agents require a nonblank key in the variable named by `api_key_env`. Keep the actual value outside TOML. A provider's `base_url` is optional.
-- In testing, `llm.allow_remote` must be false. Whenever remote access is disabled, every enabled agent must use provider `mock`. Assign new enabled agents to `fixture` in `testing.toml`.
-- The harness must implement the provider adapter, agent and mock behavior. Configuration alone does not create clients, enforce network isolation or execute tools.
+For isolated tests, use a local fixture in `testing.toml`. The harness must implement the mock adapter.
+
+```toml
+[llm]
+allow_remote = false
+
+[llm.providers.mock]
+
+[llm.profiles.fixture]
+provider = "mock"
+model = "fixture"
+max_output_tokens = 512
+
+[agents.conversation_agent]
+enabled = true
+model_profile = "fixture"
+streaming_enabled = false
+max_tool_calls = 0
+execution_timeout_seconds = 10
+```
+
+### Switch one agent
+
+To move the conversation agent from OpenRouter to OpenAI, provide `OPENAI_API_KEY` and change only the existing `model_profile` field in the development agent table.
+
+```toml
+[agents.conversation_agent]
+model_profile = "openai_mini"
+```
+
+Keep the other fields in that table. If the loader supports nested overrides, you can switch profiles for a single run.
+
+```bash
+ALBUS_AGENTS__CONVERSATION_AGENT__MODEL_PROFILE=openai_mini bash albus.sh run
+```
+
+### Add a profile without changing other agents
+
+For shorter answers, define a separate profile and select it only for the agents that need it.
+
+```toml
+[llm.profiles.conversation_short]
+provider = "openai"
+model = "gpt-5-mini"
+max_output_tokens = 1024
+```
+
+### Register a provider or agent
+
+Add a provider table with the credential variable name, define a profile that references it, and assign that profile to an agent. Register the corresponding adapter and agent implementation in `albus-harness`. Keep secret values outside TOML. The runtime must enforce tool budgets and provide local substitutes for isolated tests.
 
 ## Python API
 
-Use the package's public imports. Prefer passing the relevant section into a component when it only needs a few settings.
+Use public imports for application code. Pass an existing settings instance to helpers so tests can supply their own configuration.
 
 ```python
-from kathy.shared.config import Environment, Settings, get_settings
+from albus.shared.config import Settings, get_settings
 
-def describe_runtime(settings: Settings) -> str:
+
+def describe_server(settings: Settings) -> str:
     app = settings.application
-    return f"{app.name} ({settings.environment.value}) on {app.host}:{app.port}"
+    return f"{app.name} on {app.host}:{app.port}"
+
 
 settings = get_settings()
-print(describe_runtime(settings))
-print(settings.logging.level.value)
-print(settings.database.pool_size)
-print(settings.text_to_sql.max_result_rows)
-
-if settings.environment == Environment.TESTING:
-    assert not settings.llm.allow_remote
+print(describe_server(settings))
 ```
+
+Treat the returned settings as read-only. Restart workers after editing configuration or rotating credentials so process-local state and connection pools are rebuilt. Avoid logging entire settings objects, environment mappings, or database URLs containing credentials.
 
 ### Resolve an agent for the harness
 
+For the optional profile layout above, resolve the references at startup and pass the selected model to the agent factory. This example assumes the sections expose mappings. It prints only the agent name, provider and model identifier.
+
 ```python
-from kathy.shared.config import get_settings
+from albus.shared.config import get_settings
 
 settings = get_settings()
-name = "text_to_sql_agent"
+name = "conversation_agent"
 agent = settings.agents[name]
-profile = settings.model_for(name)
-provider = settings.llm.providers[profile.provider]
-key = settings.api_key_for(name)
-
-print(profile.provider, profile.model, profile.max_output_tokens)
-print(agent.streaming_enabled, agent.max_tool_calls)
-print(settings.llm.timeout_seconds, settings.llm.max_retries)
+if agent.enabled:
+    profile = settings.llm.profiles[agent.model_profile]
+    print(name, profile.provider, profile.model)
 ```
-
-`model_for()` and `api_key_for()` raise `ConfigurationError` for unknown or disabled agents. Direct dictionary access raises `KeyError` for a missing name. The API key is a Pydantic `SecretStr` or `None` for a mock. The database password is also a `SecretStr`. Call `.get_secret_value()` only where the client needs the raw credential. Never print it. The database password and private API keys are excluded from `model_dump()`.
 
 ### Independent snapshots and tests
 
-`load_settings()` accepts four optional keyword arguments. It always validates a fresh snapshot and leaves the shared cache alone.
+Use a fresh Python process to test changes without relying on cache internals. From the repository root, run the existing settings test with a dedicated, untracked `.env.testing` file.
 
-| Argument | Purpose |
-|---|---|
-| `config_dir` | Directory containing both TOML files |
-| `env_file` | Explicit path to an existing dotenv file |
-| `environ` | Replacement for the process environment mapping. Dotenv values still load. |
-| `overrides` | Nested Python dictionary applied after environment overrides |
+```bash
+(
+    cd backend || exit 1
+    ENV=testing uv run --env-file ../.env.testing python tests/quick_tests/test_settings.py
+)
+```
 
-For an isolated test, use an empty dotenv file as well as an explicit environment. This example runs from the repository root and needs no live services.
+A fresh process still inherits exported variables. Check the database target before running integration tests. To inspect the exact arguments supported by the installed loader, run the following from `backend/`.
 
-```python
-from pathlib import Path
-from tempfile import TemporaryDirectory
+```bash
+uv run python - <<'PY'
+from inspect import signature
+from albus.shared.config.settings import load_settings
 
-from kathy.shared.config import load_settings
-
-with TemporaryDirectory() as directory:
-    empty_env = Path(directory) / ".env"
-    empty_env.touch()
-    settings = load_settings(
-        config_dir=Path("backend/config"),
-        env_file=empty_env,
-        environ={
-            "ENV": "testing",
-            "KATHY_DATABASE__USERNAME": "test_user",
-            "KATHY_DATABASE__PASSWORD": "dummy-test-value",
-        },
-        overrides={"application": {"port": 9100}},
-    )
-    assert settings.application.port == 9100
-    assert settings.model_for("kathy_lead").provider == "mock"
-    assert settings.api_key_for("kathy_lead") is None
+print(signature(load_settings))
+PY
 ```
 
 ### Cache and updates
 
-Restart running processes after editing configuration or rotating credentials. For tests that patch the environment, call `get_settings.cache_clear()` before loading and again during cleanup. Clearing the cache affects future calls in the current process. Existing references still point to the previous snapshot.
-
-Pydantic freezes model attributes, but nested dictionaries remain mutable. Treat the entire snapshot as read-only. Use `load_settings(overrides=...)` for variations.
+Restart workers after changing TOML files or rotating credentials. Existing settings references and database pools retain their original values. If `get_settings` exposes `cache_clear()`, clear it before and after tests that patch the environment. Otherwise, use the separate-process approach above.
 
 ## Settings reference
 
-The Python attribute names mirror TOML sections. The supplied files provide the defaults. Unknown fields fail validation.
+| Section | Common fields | Use |
+|---|---|---|
+| `application` | `name`, `host`, `port`, `debug`, `reload` | Configure the backend. The launcher accepts ports from 1 through 65535. |
+| `database` | `driver`, `host`, `port`, `name`, `username`, `password` | Connect to the internal PostgreSQL database. Supply credentials separately. |
+| `logging` | `level`, `console_enabled`, `file_enabled`, `directory` | Select log verbosity and destinations. |
+| `llm` and `agents` | Optional profile example above | Select providers, models and agent limits when supported. |
 
-| Section | Fields and constraints |
-|---|---|
-| `application` | `name`, `host`, `port` (1–65535), `debug`, `reload` |
-| `database` | `driver`, `host`, `port`, `name`, `username`, `password`, `pool_size`, `max_overflow`, `pool_timeout`, `pool_recycle`, `pool_pre_ping`, `echo`. Supply the password outside TOML. |
-| `logging` | `level` (DEBUG, INFO, WARNING, ERROR, CRITICAL), `format` (development or json), `console_enabled`, `file_enabled`, `directory`, `rotation`, `retention_days`, `compression` |
-| Logging privacy | `redact_sensitive_data`, `log_prompts`, `log_completions`, `log_query_results` belong under `[logging]`. Review data sensitivity before enabling content logs. |
-| `llm` | `allow_remote`, `timeout_seconds`, `max_retries`, `providers`, `profiles` |
-| `llm.providers.<name>` | `api_key_env`, `base_url` |
-| `llm.profiles.<name>` | `provider`, `model`, `max_output_tokens` |
-| `agents.<name>` | `enabled`, `model_profile`, `streaming_enabled`, `max_tool_calls`, `execution_timeout_seconds` |
-| `text_to_sql` | `read_only`, `sql_validation_enabled`, `query_timeout_seconds`, `max_result_rows`, `max_correction_attempts` |
+Inspect the Pydantic model directly to see which sections and fields your installed version declares. This prints names only and does not call `get_settings()`, so it also works when required credentials are missing.
 
-Timeouts, token limits, row limits and pool size must be positive. Retry counts, tool calls, correction attempts and pool overflow may be zero. Apply SQL limits in the executor and use read-only credentials for analytics sources. The internal `database` section configures Kathy's own database.
+```bash
+(
+    cd backend || exit 1
+    uv run python - <<'PY'
+from albus.shared.config import Settings
+
+for name, field in Settings.model_fields.items():
+    nested = getattr(field.annotation, "model_fields", {})
+    print(name, ", ".join(nested) or "see field annotation")
+PY
+)
+```
 
 ## Troubleshooting
 
-| Symptom | What to check |
-|---|---|
-| Missing or invalid ENV | Use `testing` rather than `test`. Check the shell value before editing `../../../../../../../.env`. |
-| Missing or invalid TOML | Check `KATHY_CONFIG_DIR`, both file names and duplicate tables. Set an absolute directory when running outside the repository. |
-| Missing database fields | Set username and password in every environment. Supply host in staging and production. |
-| Missing provider credential | Check the enabled agent's final profile, the provider's `api_key_env` and any empty shell variable masking a dotenv value. |
-| Unknown profile or provider | Check references in every table, including disabled agents and inherited profiles. |
-| Remote calls disabled | Use the `fixture` profile for enabled test agents and keep `allow_remote = false`. |
-| Extra inputs are not permitted | Check TOML spelling and nested `KATHY_` variable paths against the settings reference. |
-| Changes appear ignored | Check higher-priority overrides, restart workers and verify the selected profile again. |
+### Missing database credentials
 
-Catch `ConfigurationError` at a CLI or application boundary if you want a concise startup message. Stop startup when validation fails.
+If validation reports `database.username — Field required` or `database.password — Field required`, first check the Python process that runs the test. This command prints presence only.
 
-```python
-from kathy.shared.config import ConfigurationError, get_settings
+```bash
+(
+    cd backend || exit 1
+    uv run --env-file ../.env python - <<'PY'
+import os
 
-try:
-    settings = get_settings()
-except ConfigurationError as error:
-    raise SystemExit(str(error)) from None
+for name in ("ENV", "ALBUS_DATABASE__USERNAME", "ALBUS_DATABASE__PASSWORD"):
+    value = os.getenv(name)
+    state = "MISSING" if value is None else "EMPTY" if not value.strip() else "SET"
+    print(name, state)
+PY
+)
 ```
 
-For implementation details, see [public exports](__init__.py), [enums](enums.py), [section schemas](schemas/base.py), [source loading](loader.py) and [settings validation and caching](settings.py).
+- **MISSING** — Check the file path and spelling of the variable.
+- **EMPTY** — Check for a blank assignment in the shell or dotenv file.
+- **SET** — If validation still fails, inspect the loader’s prefix, nested delimiter, field aliases, and merge order. Verify that both keys reach the nested database mapping before validation.
+
+From the repository root, locate the relevant code with the following command.
+
+```bash
+grep -rnE --include='*.py' \
+    'env_prefix|env_nested_delimiter|ALBUS_|os\.environ|os\.getenv|model_validate|BaseSettings' \
+    backend/packages/albus-shared/src/albus/shared/config
+```
+
+If the loader passes a TOML dictionary directly to a Pydantic `BaseModel`, it must explicitly merge the environment values or use a settings source that reads them. Check the names of the resulting fields without printing their values.
+
+### Other startup failures
+
+| Symptom | Check |
+| --- | --- |
+| Invalid environment | Use `testing` instead of `test` and check the current shell’s `ENV`. |
+| Missing TOML file | Inspect `ALBUS_CONFIG_DIR`, the selected file, and any shared file required by the Python loader. |
+| Extra inputs rejected | Compare the TOML field names with the installed schemas. Remove unsupported sections. |
+| Settings validate but PostgreSQL rejects the connection | Verify the target database, role, credentials, network access, and grants. |
+| Changes appear ignored | Check shell overrides, the selected dotenv file, and running worker processes. |
+| Import fails | Run `bash albus.sh setup` and verify that `albus-shared` resolves from the expected checkout. |
+
+For implementation details, see [public exports](__init__.py), [environment definitions](enums.py), [source loading](loader.py), and [settings validation](settings.py).
