@@ -1,16 +1,15 @@
-"""Public Kathy configuration API. Imports perform no configuration I/O."""
+"""Public Albus configuration API. Imports perform no configuration I/O."""
 
 from .enums import Environment, LogLevel
 from .loader import ConfigurationError
-from kathy.shared.config.schemas import (
+from albus.shared.config.schemas import (
     AgentSettings,
     ApplicationSettings,
     DatabaseSettings,
     LLMSettings,
     LoggingSettings,
     ModelProfile,
-    ProviderSettings,
-    TextToSQLSettings,
+    ProviderSettings
 )
 from .settings import Settings, get_settings, load_settings
 
@@ -26,7 +25,6 @@ __all__ = [
     "ModelProfile",
     "ProviderSettings",
     "Settings",
-    "TextToSQLSettings",
     "get_settings",
     "load_settings",
 ]

@@ -1,4 +1,4 @@
-"""Resolve Kathy's configuration without modifying the process environment."""
+"""Resolve Albus's configuration without modifying the process environment."""
 
 import os
 import tomllib
@@ -34,18 +34,18 @@ def _read(path: Path) -> dict[str, Any]:
     if {"environment", "api_keys"} & data.keys():
         raise ConfigurationError(f"Reserved configuration field in {path.name}")
     if isinstance(data.get("database"), dict) and "password" in data["database"]:
-        raise ConfigurationError("Supply KATHY_DATABASE__PASSWORD outside TOML")
+        raise ConfigurationError("Supply ALBUS_DATABASE__PASSWORD outside TOML")
     return data
 
 
 def _apply_variables(data: dict[str, Any], variables: Mapping[str, str]) -> None:
-    # Ignore standalone launcher options such as KATHY_APP_MODULE.
+    # Ignore standalone launcher options such as ALBUS_APP_MODULE.
     for key, value in variables.items():
-        if not key.startswith("KATHY_") or "__" not in key:
+        if not key.startswith("ALBUS_") or "__" not in key:
             continue
-        parts = key.removeprefix("KATHY_").lower().split("__")
+        parts = key.removeprefix("ALBUS_").lower().split("__")
         if not all(parts) or parts[0] in {"environment", "api_keys"}:
-            raise ConfigurationError("Invalid nested Kathy environment variable")
+            raise ConfigurationError("Invalid nested ALBUS environment variable")
         section = data
         for part in parts[:-1]:
             child = section.setdefault(part, {})
@@ -64,7 +64,7 @@ def read_sources(
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Explicit arguments, process, dotenv, environment TOML, base TOML (highest first)."""
     process = dict(os.environ if environ is None else environ)
-    location = config_dir or process.get("KATHY_CONFIG_DIR")
+    location = config_dir or process.get("ALBUS_CONFIG_DIR")
     if location:
         directory = Path(location).resolve()
     else:
@@ -76,7 +76,7 @@ def read_sources(
         if directory.parent.name == "backend"
         else Path.cwd() / ".env"
     )
-    path = Path(env_file or process.get("KATHY_ENV_FILE") or default_file)
+    path = Path(env_file or process.get("ALBUS_ENV_FILE") or default_file)
     variables: dict[str, str] = {}
     if path.is_file():
         try:
@@ -88,7 +88,7 @@ def read_sources(
         except (OSError, UnicodeError):
             raise ConfigurationError(f"Cannot read {path}") from None
     elif env_file is not None or (
-        process.get("KATHY_ENV_FILE")
+        process.get("ALBUS_ENV_FILE")
         and path != default_file
         and path != Path.cwd().parent / ".env"
     ):

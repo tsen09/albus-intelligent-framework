@@ -15,13 +15,13 @@
 
 ## Quick start
 
-Run the shell commands below from the repository root. The setup script prepares Python 3.13 and installs the local packages, including `kathy-shared`, into `backend/.venv`.
+Run the shell commands below from the repository root. The setup script prepares Python 3.13 and installs the local packages, including `kathy-shared`, into `../../../../../../.venv`.
 
 ```bash
 bash kathy.sh setup
 ```
 
-Create or edit the repository's root `.env`. Keep existing values you need. Replace both placeholders with real credentials for development and keep this file out of Git.
+Create or edit the repository's root `../../../../../../../.env`. Keep existing values you need. Replace both placeholders with real credentials for development and keep this file out of Git.
 
 ```dotenv
 ENV=development
@@ -72,9 +72,9 @@ Kathy always reads [base.toml](../../../../../../config/base.toml) and exactly o
 | `staging` | [staging.toml](../../../../../../config/staging.toml) | `kathy_staging` | `anthropic_sonnet` / `openai_mini` | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` |
 | `production` | [production.toml](../../../../../../config/production.toml) | `kathy_prod` | `anthropic_sonnet` / `openai_mini` | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` |
 
-Every environment requires a database username and nonblank password. Staging and production also require `KATHY_DATABASE__HOST`. Supply these through the deployment environment or its secret manager. The default `.env` can be absent when the process supplies everything.
+Every environment requires a database username and nonblank password. Staging and production also require `KATHY_DATABASE__HOST`. Supply these through the deployment environment or its secret manager. The default `../../../../../../../.env` can be absent when the process supplies everything.
 
-**Keep test data isolated.** Selecting `ENV=testing` still applies database overrides from the process and `.env`. Check the resolved host and database name before running tests that write data.
+**Keep test data isolated.** Selecting `ENV=testing` still applies database overrides from the process and `../../../../../../../.env`. Check the resolved host and database name before running tests that write data.
 
 ## Configuration loading lifecycle
 
@@ -108,7 +108,7 @@ Higher rows win when two sources set the same field.
 |---|---|---|
 | 1 | Explicit `load_settings(overrides=...)` | `{"application": {"port": 9100}}` |
 | 2 | Process environment | `KATHY_APPLICATION__PORT=9000` |
-| 3 | Root `.env` | `KATHY_APPLICATION__PORT=8500` |
+| 3 | Root `../../../../../../../.env` | `KATHY_APPLICATION__PORT=8500` |
 | 4 | Selected TOML | `[application]` in `development.toml` |
 | 5 | Shared TOML | `[application]` in `base.toml` |
 
@@ -124,8 +124,8 @@ KATHY_TEXT_TO_SQL__MAX_RESULT_ROWS=50 ./kathy.sh run
 
 ### File discovery and the launcher
 
-- `run.sh` defaults `KATHY_CONFIG_DIR` to `backend/config` and `KATHY_ENV_FILE` to the root `.env`. Set custom paths in the shell **before** launching. Paths are chosen before reading `.env`.
-- Direct Python calls from the repository root or `backend/` find the standard layout automatically. From a notebook or another directory, pass explicit paths or export the two path variables.
+- `run.sh` defaults `KATHY_CONFIG_DIR` to `../../../../../../config` and `KATHY_ENV_FILE` to the root `.env`. Set custom paths in the shell **before** launching. Paths are chosen before reading `.env`.
+- Direct Python calls from the repository root or `../../../../../..` find the standard layout automatically. From a notebook or another directory, pass explicit paths or export the two path variables.
 - The Python loader reads dotenv values without changing `os.environ`. The launcher also loads them into its process for child applications. Existing process values win, even when empty. Dotenv interpolation is disabled, so use literal values.
 - `KATHY_APP_MODULE` selects the Uvicorn entry point in `run.sh`. It is separate from the application settings model.
 
@@ -296,7 +296,7 @@ Timeouts, token limits, row limits and pool size must be positive. Retry counts,
 
 | Symptom | What to check |
 |---|---|
-| Missing or invalid ENV | Use `testing` rather than `test`. Check the shell value before editing `.env`. |
+| Missing or invalid ENV | Use `testing` rather than `test`. Check the shell value before editing `../../../../../../../.env`. |
 | Missing or invalid TOML | Check `KATHY_CONFIG_DIR`, both file names and duplicate tables. Set an absolute directory when running outside the repository. |
 | Missing database fields | Set username and password in every environment. Supply host in staging and production. |
 | Missing provider credential | Check the enabled agent's final profile, the provider's `api_key_env` and any empty shell variable masking a dotenv value. |

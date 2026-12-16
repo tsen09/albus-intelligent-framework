@@ -14,7 +14,6 @@ from albus.shared.config.schemas import (
     ApplicationSettings,
     ConfigModel,
     DatabaseSettings,
-    ClientDatabaseSettings,
     LLMSettings,
     LoggingSettings,
     ModelProfile,
