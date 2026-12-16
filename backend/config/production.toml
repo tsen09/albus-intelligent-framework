@@ -7,21 +7,14 @@
 # ----------------------------------------------------------------------------
 
 [application]
-name = "Albus"
-environment = "production"
-debug = false
 host = "0.0.0.0"
-port = 8000
 
 # ----------------------------------------------------------------------------
 # Database Configuration
 # ----------------------------------------------------------------------------
 
 [database]
-host = "localhost"
-port = 5432
-name = "albus"
-driver = "postgresql+asyncpg"
+name = "albus_prod"
 
 # ----------------------------------------------------------------------------
 # Logging Configuration
@@ -30,20 +23,5 @@ driver = "postgresql+asyncpg"
 [logging]
 level = "WARNING"
 
-# Console Logging
-console_enabled = true
-console_format = "json" # auto, console, json
-
-# File Logging
-file_enabled = true
-directory = "logs"
-module_namespace = "albus"
-
-# Log Rotation
-rotation = "midnight"
-rotation_interval = 1
-retention_days = 30
-compression = true
-
-# Security
-redact_sensitive = true
+# Inherit agent assignments from base.toml. Size pools per worker against
+# the total database connection budget before increasing concurrency.

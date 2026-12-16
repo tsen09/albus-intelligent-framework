@@ -3,47 +3,47 @@
 # ============================================================================
 
 # ----------------------------------------------------------------------------
-# Application Configuration
-# ----------------------------------------------------------------------------
-
-[application]
-name = "Albus"
-environment = "testing"
-debug = true
-host = "127.0.0.1"
-port = 8001
-
-# ----------------------------------------------------------------------------
 # Database Configuration
 # ----------------------------------------------------------------------------
 
 [database]
 host = "localhost"
-port = 5432
 name = "albus_test"
-driver = "postgresql+asyncpg"
+pool_size = 1
+max_overflow = 0
 
 # ----------------------------------------------------------------------------
 # Logging Configuration
 # ----------------------------------------------------------------------------
 
 [logging]
-level = "DEBUG"
+level = "WARNING"
 
-# Console Logging
-console_enabled = true
-console_format = "console" # auto, console, json
+# ----------------------------------------------------------------------------
+# LLM Configuration
+# ----------------------------------------------------------------------------
 
-# File Logging
-file_enabled = true
-directory = "logs"
-module_namespace = "albus"
+[llm]
+allow_remote = false
+timeout_seconds = 5
+max_retries = 0
 
-# Log Rotation
-rotation = "midnight"
-rotation_interval = 1
-retention_days = 3
-compression = false
+[llm.providers.mock]
+# In-process test double, no endpoint or credentials.
 
-# Security
-redact_sensitive = true
+[llm.profiles.fixture]
+provider = "mock"
+model = "scripted"
+max_output_tokens = 1024
+
+# ----------------------------------------------------------------------------
+# Agent Configuration
+# ----------------------------------------------------------------------------
+
+[agents.albus_lead]
+model_profile = "fixture"
+streaming_enabled = false
+
+[agents.conversation_agent]
+model_profile = "fixture"
+streaming_enabled = false

@@ -7,21 +7,16 @@
 # ----------------------------------------------------------------------------
 
 [application]
-name = "Albus"
-environment = "staging"
-debug = false
 host = "0.0.0.0"
-port = 8000
 
 # ----------------------------------------------------------------------------
 # Database Configuration
 # ----------------------------------------------------------------------------
 
 [database]
-host = "localhost"
-port = 5432
-name = "albus_staging"
-driver = "postgresql+asyncpg"
+name = "kathy_staging"
+pool_size = 3
+max_overflow = 2
 
 # ----------------------------------------------------------------------------
 # Logging Configuration
@@ -30,20 +25,4 @@ driver = "postgresql+asyncpg"
 [logging]
 level = "INFO"
 
-# Console Logging
-console_enabled = true
-console_format = "json" # auto, console, json
-
-# File Logging
-file_enabled = true
-directory = "logs"
-module_namespace = "albus"
-
-# Log Rotation
-rotation = "midnight"
-rotation_interval = 1
-retention_days = 14
-compression = true
-
-# Security
-redact_sensitive = true
+# Inherit agent assignments from base.toml to verify changes before release.
