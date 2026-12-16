@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 
 # ============================================================================
-# Albus - Intelligent Personal Butler
+# Albus - Modular Python Backend Framework
 # Application Startup Script
 # ============================================================================
 
@@ -14,9 +14,9 @@ set -Eeuo pipefail
 PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
 SCRIPTS_DIR="$PROJECT_ROOT/scripts"
-CONFIG_DIR="$PROJECT_ROOT/backend/config"
+export ALBUS_CONFIG_DIR="${ALBUS_CONFIG_DIR:-$PROJECT_ROOT/backend/config}"
 
-ENV_FILE="$PROJECT_ROOT/.env"
+export ALBUS_ENV_FILE="${ALBUS_ENV_FILE:-$PROJECT_ROOT/.env}"
 SETUP_SCRIPT="$SCRIPTS_DIR/setup.sh"
 
 VENV_DIR="$PROJECT_ROOT/backend/.venv"
@@ -33,14 +33,23 @@ source "$SCRIPTS_DIR/lib/common.sh"
 # ============================================================================
 
 is_setup_complete() {
-    [[ -x "$VENV_PYTHON" ]] &&
-        "$VENV_PYTHON" -c "import uvicorn" &>/dev/null
+    [[ -x "$VENV_PYTHON" ]] || return 1
+    "$VENV_PYTHON" - >/dev/null 2>&1 <<'PYTHON'
+import sys
+from importlib.metadata import version
+from importlib.util import find_spec
+
+for name in ("albus-shared", "albus-harness"):
+    version(name)
+if sys.version_info < (3, 13) or not all(find_spec(m) for m in ("dotenv", "uvicorn")):
+    sys.exit(1)
+PYTHON
 }
 
 confirm_setup() {
 
     printf '\n'
-    printf '%bSETUP REQUIRED%b\n' "$YELLOW" "$RESET"
+    printf '%bSETUP REQUIRED%b\n' "${AMBER:-}" "${RESET:-}"
     printf '  Albus has not been set up yet.\n'
     printf '  You need to configure the project environment before launching it.\n\n'
 
@@ -93,270 +102,97 @@ ensure_setup() {
 }
 
 # ============================================================================
-# Configuration Loading
+# Application startup
 # ============================================================================
 
-load_toml_exports() {
+print_banner
+ensure_setup
 
-    local toml_file="$1"
+# Resolve explicit relative paths from the caller's directory before changing it.
+[[ "$ALBUS_CONFIG_DIR" == /* ]] || export ALBUS_CONFIG_DIR="$PWD/$ALBUS_CONFIG_DIR"
+[[ "$ALBUS_ENV_FILE" == /* ]] || export ALBUS_ENV_FILE="$PWD/$ALBUS_ENV_FILE"
+cd "$PROJECT_ROOT/backend"
 
-    "$VENV_PYTHON" - "$toml_file" <<'PY'
-import shlex
+# Replace the shell and then re-exec Python as a normal Uvicorn CLI process.
+# This keeps reload workers independent of stdin and preserves signal delivery.
+exec "$VENV_PYTHON" - <<'PY'
+import os
 import sys
 import tomllib
+from pathlib import Path
 
-with open(sys.argv[1], "rb") as f:
-    data = tomllib.load(f)
+from dotenv import load_dotenv
 
-# ------------------------------------------------------------------------
-# Configuration Sections
-# ------------------------------------------------------------------------
+env = os.environ
+dotenv = Path(env["ALBUS_ENV_FILE"])
+if dotenv.is_file():
+    load_dotenv(dotenv, override=False, interpolate=False)
+elif dotenv != Path.cwd().parent / ".env":
+    sys.exit(f"Missing ALBUS_ENV_FILE at {dotenv}")
 
-app = data.get("application", data.get("app", {}))
-db = data.get("database", {})
-py = data.get("python", {})
-logging = data.get("logging", {})
+stage = env.get("ENV")
+if stage not in {"development", "testing", "staging", "production"}:
+    sys.exit("Set ENV to development, testing, staging or production.")
 
-# ------------------------------------------------------------------------
-# Configuration Exports
-# ------------------------------------------------------------------------
+directory = Path(env["ALBUS_CONFIG_DIR"])
+files = [directory / f"{stage}.toml"]
+if (directory / "base.toml").is_file():
+    files.insert(0, directory / "base.toml")
+for path in files:
+    if not path.is_file():
+        sys.exit(f"Missing Albus configuration file at {path}")
 
-exports = {
+def bootstrap_options():
+    """Read only server options until albus.shared.config exposes get_settings."""
+    options = {}
+    for path in files:
+        try:
+            with path.open("rb") as stream:
+                section = tomllib.load(stream).get("application", {})
+        except (OSError, ValueError):
+            sys.exit(f"Cannot read valid TOML from {path}")
+        if not isinstance(section, dict):
+            sys.exit(f"Expected [application] in {path}")
+        options.update(section)
 
-    # Application Configuration
-    "ALBUS_APP_MODULE": app.get("module"),
-    "APP_NAME": app.get("name"),
-    "APP_DEBUG": app.get("debug"),
-    "ALBUS_HOST": app.get("host"),
-    "ALBUS_PORT": app.get("port"),
+    def option(key):
+        return env.get(f"ALBUS_APPLICATION__{key.upper()}", options.get(key, False if key == "reload" else None))
 
-    # Database Configuration
-    "DB_DRIVER": db.get("driver"),
-    "DB_HOST": db.get("host"),
-    "DB_PORT": db.get("port"),
-    "DB_NAME": db.get("name"),
-    "DB_POOL_SIZE": db.get("pool_size"),
-    "DB_MAX_OVERFLOW": db.get("max_overflow"),
+    host, port, reload = option("host"), option("port"), option("reload")
+    if isinstance(port, str) and port.isdecimal():
+        port = int(port)
+    if isinstance(reload, str):
+        reload = {"true": True, "false": False, "1": True, "0": False}.get(reload.lower())
+    return host, port, reload
 
-    # Python Configuration
-    "PYTHONUNBUFFERED": py.get("unbuffered"),
-    "PYTHONDONTWRITEBYTECODE": py.get("dont_write_bytecode"),
+from importlib import import_module
 
-    # Logging Configuration
-    "ALBUS_LOG_LEVEL": logging.get("level"),
-    "ALBUS_LOG_CONSOLE_ENABLED": logging.get("console_enabled"),
-    "ALBUS_LOG_CONSOLE_FORMAT": logging.get("console_format"),
+try:
+    config = import_module("albus.shared.config")
+except ModuleNotFoundError as exc:
+    if exc.name not in {"albus", "albus.shared", "albus.shared.config"}:
+        raise
+    config = None
 
-    "ALBUS_LOG_FILE_ENABLED": logging.get("file_enabled"),
-    "ALBUS_LOG_DIRECTORY": logging.get("directory"),
-    "ALBUS_LOG_MODULE_NAMESPACE": logging.get("module_namespace"),
+if hasattr(config, "get_settings"):
+    app = config.get_settings().application
+    host, port, reload = app.host, app.port, getattr(app, "reload", False)
+else:
+    host, port, reload = bootstrap_options()
 
-    # Log Rotation
-    "ALBUS_LOG_ROTATION": logging.get("rotation"),
-    "ALBUS_LOG_ROTATION_INTERVAL": logging.get("rotation_interval"),
-    "ALBUS_LOG_RETENTION_DAYS": logging.get("retention_days"),
-    "ALBUS_LOG_COMPRESSION": logging.get("compression"),
+if not isinstance(host, str) or not host.strip():
+    sys.exit("Invalid application.host")
+if type(port) is not int or not 1 <= port <= 65535:
+    sys.exit("Invalid application.port (expected 1–65535)")
+if type(reload) is not bool:
+    sys.exit("Invalid application.reload (expected true or false)")
 
-    # Security
-    "ALBUS_LOG_REDACT_SENSITIVE": logging.get("redact_sensitive"),
-}
-
-# ------------------------------------------------------------------------
-# Generate Shell Exports
-# ------------------------------------------------------------------------
-
-for key, val in exports.items():
-
-    if val is None:
-        continue
-
-    if isinstance(val, bool):
-        val = str(val).lower()
-
-    print(f"export {key}={shlex.quote(str(val))}")
-
+module = env.get("ALBUS_APP_MODULE")
+if not module:
+    module = "app.main:app" if Path("app/main.py").is_file() else "src.main:app"
+args = [sys.executable, "-m", "uvicorn", module, "--host", host, "--port", str(port)]
+if reload:
+    args.append("--reload")
+print(f"Starting Albus | {stage} | {module} | {host}:{port} | reload={reload}", flush=True)
+os.execv(sys.executable, args)
 PY
-}
-
-load_configuration() {
-
-    # ------------------------------------------------------------------------
-    # Load Base Environment Variables (.env)
-    # ------------------------------------------------------------------------
-
-    if [[ ! -f "$ENV_FILE" ]]; then
-        log_error ".env file not found: $ENV_FILE"
-        log_info "Create one using .env.example in the project root."
-        exit 1
-    fi
-
-    set -a
-
-    # shellcheck disable=SC1090
-    source "$ENV_FILE"
-
-    set +a
-
-    # ------------------------------------------------------------------------
-    # Validate Environment
-    # ------------------------------------------------------------------------
-
-    if [[ -z "${ENV:-}" ]]; then
-        log_error "ENV is not defined in .env."
-        exit 1
-    fi
-
-    case "$ENV" in
-
-        development|testing|staging|production)
-            SETTINGS_FILE="$CONFIG_DIR/${ENV}.toml"
-            ;;
-
-        *)
-            log_error "Invalid environment: $ENV"
-            log_error "Allowed environments: development, testing, staging, production"
-            exit 1
-            ;;
-    esac
-
-    # ------------------------------------------------------------------------
-    # Load Environment-Specific TOML Settings
-    # ------------------------------------------------------------------------
-
-    if [[ ! -f "$SETTINGS_FILE" ]]; then
-        log_error "Configuration file not found: $SETTINGS_FILE"
-        exit 1
-    fi
-
-    local toml_exports
-
-    if ! toml_exports="$(load_toml_exports "$SETTINGS_FILE")"; then
-        log_error "Failed to load configuration: $SETTINGS_FILE"
-        exit 1
-    fi
-
-    eval "$toml_exports"
-
-    # ------------------------------------------------------------------------
-    # Application Defaults
-    # ------------------------------------------------------------------------
-
-    APP_MODULE="${ALBUS_APP_MODULE:-app.main:app}"
-    HOST="${ALBUS_HOST:-127.0.0.1}"
-    PORT="${ALBUS_PORT:-8000}"
-
-    # ------------------------------------------------------------------------
-    # Logging Defaults
-    # ------------------------------------------------------------------------
-
-    ALBUS_LOG_LEVEL="${ALBUS_LOG_LEVEL:-INFO}"
-
-    ALBUS_LOG_CONSOLE_ENABLED="${ALBUS_LOG_CONSOLE_ENABLED:-true}"
-    ALBUS_LOG_CONSOLE_FORMAT="${ALBUS_LOG_CONSOLE_FORMAT:-auto}"
-
-    ALBUS_LOG_FILE_ENABLED="${ALBUS_LOG_FILE_ENABLED:-true}"
-    ALBUS_LOG_DIRECTORY="${ALBUS_LOG_DIRECTORY:-logs}"
-    ALBUS_LOG_MODULE_NAMESPACE="${ALBUS_LOG_MODULE_NAMESPACE:-albus}"
-
-    ALBUS_LOG_ROTATION="${ALBUS_LOG_ROTATION:-midnight}"
-    ALBUS_LOG_ROTATION_INTERVAL="${ALBUS_LOG_ROTATION_INTERVAL:-1}"
-    ALBUS_LOG_RETENTION_DAYS="${ALBUS_LOG_RETENTION_DAYS:-14}"
-    ALBUS_LOG_COMPRESSION="${ALBUS_LOG_COMPRESSION:-true}"
-
-    ALBUS_LOG_REDACT_SENSITIVE="${ALBUS_LOG_REDACT_SENSITIVE:-true}"
-
-    export APP_MODULE HOST PORT
-    export ALBUS_LOG_LEVEL
-    export ALBUS_LOG_CONSOLE_ENABLED ALBUS_LOG_CONSOLE_FORMAT
-    export ALBUS_LOG_FILE_ENABLED ALBUS_LOG_DIRECTORY
-    export ALBUS_LOG_MODULE_NAMESPACE
-    export ALBUS_LOG_ROTATION ALBUS_LOG_ROTATION_INTERVAL
-    export ALBUS_LOG_RETENTION_DAYS ALBUS_LOG_COMPRESSION
-    export ALBUS_LOG_REDACT_SENSITIVE
-}
-
-# ============================================================================
-# Application Startup
-# ============================================================================
-
-start_albus() {
-
-    local uvicorn_args=(
-        "$APP_MODULE"
-        --host "$HOST"
-        --port "$PORT"
-    )
-
-    if [[ "$ENV" == "development" || "${APP_DEBUG:-false}" == "true" ]]; then
-        uvicorn_args+=(--reload)
-    fi
-
-    printf '\n'
-    log_info "Launching Albus..."
-
-    # ------------------------------------------------------------------------
-    # Application Configuration Summary
-    # ------------------------------------------------------------------------
-
-    printf '\n'
-    printf '%bAPPLICATION CONFIGURATION%b\n' "$BOLD" "$RESET"
-
-    printf '  Application : %s\n' "${APP_NAME:-Albus}"
-    printf '  Environment : %s\n' "$ENV"
-    printf '  Debug Mode  : %s\n' "${APP_DEBUG:-false}"
-    printf '  Host        : %s\n' "$HOST"
-    printf '  Port        : %s\n' "$PORT"
-    printf '  Entry point : %s\n' "$APP_MODULE"
-
-    # ------------------------------------------------------------------------
-    # Logging Configuration Summary
-    # ------------------------------------------------------------------------
-
-    printf '\n'
-    printf '%bLOGGING CONFIGURATION%b\n' "$BOLD" "$RESET"
-
-    printf '  Log Level       : %s\n' "$ALBUS_LOG_LEVEL"
-    printf '  Console Logging : %s\n' "$ALBUS_LOG_CONSOLE_ENABLED"
-    printf '  Console Format  : %s\n' "$ALBUS_LOG_CONSOLE_FORMAT"
-
-    printf '  File Logging    : %s\n' "$ALBUS_LOG_FILE_ENABLED"
-    printf '  Log Directory   : %s\n' "$ALBUS_LOG_DIRECTORY"
-    printf '  Module Namespace: %s\n' "$ALBUS_LOG_MODULE_NAMESPACE"
-
-    printf '  Rotation        : %s\n' "$ALBUS_LOG_ROTATION"
-    printf '  Rotation Interval: %s\n' "$ALBUS_LOG_ROTATION_INTERVAL"
-    printf '  Retention       : %s days\n' "$ALBUS_LOG_RETENTION_DAYS"
-    printf '  Compression     : %s\n' "$ALBUS_LOG_COMPRESSION"
-    printf '  Redaction       : %s\n\n' "$ALBUS_LOG_REDACT_SENSITIVE"
-
-    # ------------------------------------------------------------------------
-    # Launch Application
-    # ------------------------------------------------------------------------
-
-    cd "$PROJECT_ROOT/backend"
-
-    exec uv run \
-        --project "$PROJECT_ROOT/backend" \
-        --no-sync \
-        python -m uvicorn "${uvicorn_args[@]}"
-}
-
-# ============================================================================
-# Main
-# ============================================================================
-
-main() {
-
-    if ! command -v uv &>/dev/null; then
-        log_error "uv is not installed or not available in PATH."
-        exit 1
-    fi
-
-    ensure_setup
-
-    load_configuration
-
-    start_albus
-}
-
-main "$@"
