@@ -7,11 +7,8 @@
 # ----------------------------------------------------------------------------
 
 [application]
-name = "Albus"
-environment = "development"
 debug = true
-host = "127.0.0.1"
-port = 8000
+reload = true
 
 # ----------------------------------------------------------------------------
 # Database Configuration
@@ -19,31 +16,16 @@ port = 8000
 
 [database]
 host = "localhost"
-port = 5432
 name = "albus_dev"
-driver = "postgresql+asyncpg"
 
 # ----------------------------------------------------------------------------
 # Logging Configuration
 # ----------------------------------------------------------------------------
 
 [logging]
-level = "INFO"
-
-# Console Logging
-console_enabled = true
-console_format = "auto" # auto, console, json
-
-# File Logging
+level = "DEBUG"
+format = "development"
 file_enabled = true
-directory = "logs"
-module_namespace = "albus"
 
-# Log Rotation
-rotation = "midnight"
-rotation_interval = 1
-retention_days = 14
-compression = true
-
-# Security
-redact_sensitive = true
+[agents.albus_lead]
+model_profile = "router_mini"
