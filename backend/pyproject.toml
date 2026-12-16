@@ -7,7 +7,7 @@
 # ============================================================================
 
 [project]
-name = "albus"
+name = "Albus"
 version = "0.2.0"
 description = "A modular Python backend framework providing reusable infrastructure for building intelligent assistants, AI agents, and enterprise applications."
 readme = "README.md"

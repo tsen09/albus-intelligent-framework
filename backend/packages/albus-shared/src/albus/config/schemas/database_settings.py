@@ -103,14 +103,3 @@ class DatabaseSettings(_DatabaseConnection):
     # ------------------------------------------------------------------------
 
     echo: bool = False
-
-
-class ClientDatabaseSettings(_DatabaseConnection):
-    """
-    Client-provided analytics database configuration.
-
-    All connection parameters and credentials must be explicitly
-    supplied through environment variables.
-
-    The client database is independent of Kathy's internal database.
-    """

@@ -1,4 +1,4 @@
-"""Kathy's validated settings and process-local cache."""
+"""Albus's validated settings and process-local cache."""
 
 from collections.abc import Mapping
 from functools import lru_cache
@@ -9,7 +9,7 @@ from pydantic import PrivateAttr, SecretStr, ValidationError, model_validator
 
 from .enums import Environment
 from .loader import ConfigurationError, read_sources
-from kathy.shared.config.schemas import (
+from albus.shared.config.schemas import (
     AgentSettings,
     ApplicationSettings,
     ConfigModel,
@@ -18,8 +18,7 @@ from kathy.shared.config.schemas import (
     LLMSettings,
     LoggingSettings,
     ModelProfile,
-    Name,
-    TextToSQLSettings,
+    Name
 )
 
 
@@ -29,11 +28,9 @@ class Settings(ConfigModel):
     environment: Environment
     application: ApplicationSettings
     database: DatabaseSettings
-    client_database: ClientDatabaseSettings
     logging: LoggingSettings
     llm: LLMSettings
     agents: dict[Name, AgentSettings]
-    text_to_sql: TextToSQLSettings
     _api_keys: dict[str, SecretStr] = PrivateAttr(default_factory=dict)
 
     @model_validator(mode="after")
@@ -94,7 +91,7 @@ def load_settings(
             path = ".".join(map(str, error["loc"])) or "settings"
             errors.append(f"{path} — {error['msg']}")
         raise ConfigurationError(
-            "Invalid Kathy configuration\n" + "\n".join(errors)
+            "Invalid Albus configuration\n" + "\n".join(errors)
         ) from None
 
     for name, agent in settings.agents.items():

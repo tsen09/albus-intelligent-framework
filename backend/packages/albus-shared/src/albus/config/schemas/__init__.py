@@ -4,11 +4,10 @@ from .base import (
     LLMSettings,
     ModelProfile,
     ProviderSettings,
-    TextToSQLSettings,
     ConfigModel,
     Text,
     Name,
     Port
 )
 from .logging_settings import LoggingSettings
-from .database_settings import DatabaseSettings, ClientDatabaseSettings
+from .database_settings import DatabaseSettings

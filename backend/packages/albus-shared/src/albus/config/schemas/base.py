@@ -56,10 +56,3 @@ class AgentSettings(ConfigModel):
     max_tool_calls: NonNegativeInt
     execution_timeout_seconds: PositiveInt
 
-
-class TextToSQLSettings(ConfigModel):
-    read_only: bool
-    sql_validation_enabled: bool
-    query_timeout_seconds: PositiveInt
-    max_result_rows: PositiveInt
-    max_correction_attempts: NonNegativeInt
