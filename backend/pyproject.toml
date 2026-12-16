@@ -8,7 +8,7 @@
 
 [project]
 name = "Albus"
-version = "0.2.0"
+version = "0.3.0"
 description = "A modular Python backend framework providing reusable infrastructure for building intelligent assistants, AI agents, and enterprise applications."
 readme = "README.md"
 requires-python = ">=3.13"

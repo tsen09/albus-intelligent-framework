@@ -33,7 +33,7 @@
 - [x] Automate `uv` installation when unavailable.
 - [x] Automate Python 3.13+ installation/resolution and virtual environment creation.
 - [x] Install project dependencies using `uv`.
-- [ ] Support editable package installation (`uv pip install -e .`).
+- [x] Support editable package installation (`uv pip install -e .`).
 - [x] Implement environment selection through `.env` (`ENV`).
 - [x] Load environment-specific TOML configuration from `backend/config/`.
 - [x] Implement environment cleanup while preserving source code, configuration, and system dependencies.
@@ -58,38 +58,38 @@
 
 ### Package Architecture
 
-- [ ] Establish a clean, modular Python package structure.
+- [x] Establish a clean, modular Python package structure.
 - [ ] Define public APIs and internal implementation boundaries.
 - [ ] Separate framework infrastructure from application-specific functionality.
-- [ ] Establish consistent naming conventions, typing standards, and documentation conventions.
-- [ ] Implement package-level exports and prevent unnecessary exposure of internal modules.
+- [x] Establish consistent naming conventions, typing standards, and documentation conventions.
+- [x] Implement package-level exports and prevent unnecessary exposure of internal modules.
 - [ ] Define component lifecycle and initialization patterns.
 
 ### Configuration Engine
 
-- [ ] Implement typed configuration using Pydantic Settings.
-- [ ] Support `.env` files, environment variables, and TOML configuration.
-- [ ] Establish a predictable configuration precedence:
+- [x] Implement typed configuration using Pydantic Settings.
+- [x] Support `.env` files, environment variables, and TOML configuration.
+- [x] Establish a predictable configuration precedence:
   - Environment variables.
   - `.env` values.
   - Environment-specific TOML configuration.
   - Default values.
-- [ ] Support `development`, `testing`, `staging`, and `production` environments.
-- [ ] Support nested configuration sections and typed settings.
-- [ ] Validate configurations during initialization with descriptive errors.
-- [ ] Support application-specific configuration extensions without modifying Albus core.
-- [ ] Ensure sensitive values are not exposed in logs or diagnostic output.
+- [x] Support `development`, `testing`, `staging`, and `production` environments.
+- [x] Support nested configuration sections and typed settings.
+- [x] Validate configurations during initialization with descriptive errors.
+- [x] Support application-specific configuration extensions without modifying Albus core.
+- [x] Ensure sensitive values are not exposed in logs or diagnostic output.
 
 ### Logging Infrastructure
 
-- [ ] Implement centralised logging configuration.
-- [ ] Support console and file logging.
-- [ ] Support configurable log levels and formats.
-- [ ] Support structured logging and JSON output.
-- [ ] Implement rotating log files with configurable retention and compression.
-- [ ] Support contextual logging with request, user, application, agent, and session identifiers.
-- [ ] Provide framework-wide logging utilities with consistent behaviour.
-- [ ] Ensure credentials, secrets, and sensitive payloads can be redacted.
+- [x] Implement centralised logging configuration.
+- [x] Support console and file logging.
+- [x] Support configurable log levels and formats.
+- [x] Support structured logging and JSON output.
+- [x] Implement rotating log files with configurable retention and compression.
+- [x] Support contextual logging with request, user, application, agent, and session identifiers.
+- [x] Provide framework-wide logging utilities with consistent behaviour.
+- [x] Ensure credentials, secrets, and sensitive payloads can be redacted.
 
 ### Exception Framework
 
