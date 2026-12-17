@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Albus | Install the backend and local packages into one environment.
+# Albus | Install the backend and the Vite reference client.
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,6 +22,43 @@ for file in pyproject.toml packages/albus-shared/pyproject.toml packages/albus-h
         exit 1
     fi
 done
+# Install both services by default, even before a root .env exists.
+# An explicit shell override supports Python-only installations.
+FRONTEND_DIR="$PROJECT_ROOT/frontend"
+case "${ALBUS_FRONTEND__ENABLED:-true}" in
+    true|True|TRUE|1) install_ui=true ;;
+    false|False|FALSE|0) install_ui=false ;;
+    *) log_error "Use true or false for ALBUS_FRONTEND__ENABLED."; exit 1 ;;
+esac
+
+check_frontend() (
+    if [[ ! -f "$FRONTEND_DIR/package.json" ]]; then
+        log_error "Missing frontend/package.json. Restore the frontend project first."
+        exit 1
+    fi
+    cd "$FRONTEND_DIR"
+    if ! command -v node >/dev/null || ! command -v npm >/dev/null; then
+        log_error "Install Node.js with npm inside Linux/WSL (recommended: Node 24)."
+        exit 1
+    fi
+    log_info "Node $(node --version) | npm $(npm --version)"
+    node - <<'NODE'
+const pkg = require("./package.json");
+if (process.platform === "win32") {
+    throw new Error("Use Linux Node.js and npm inside WSL.");
+}
+if (!pkg.scripts?.build) {
+    throw new Error("Define a build script in frontend/package.json.");
+}
+if (!pkg.devDependencies?.vite && !pkg.dependencies?.vite) {
+    throw new Error("Declare vite in frontend/package.json for scripts/run.sh.");
+}
+NODE
+)
+
+if [[ "$install_ui" == true ]]; then
+    check_frontend
+fi
 
 print_section "2. Preparing uv and Python 3.13"
 if ! command -v uv >/dev/null; then
@@ -79,10 +116,40 @@ if ! check_packages; then
     uv pip install --python "$PYTHON" -e "${packages[0]}" -e "${packages[1]}"
 fi
 
-print_section "4. Verifying installation"
+print_section "4. Verifying backend installation"
 check_packages || { log_error "Local Albus packages are missing or not editable."; exit 1; }
 uv pip check --python "$PYTHON"
 "$PYTHON" -c 'import dotenv, uvicorn'
 log_success "Albus installed in backend/.venv with $("$PYTHON" --version)"
+
+if [[ "$install_ui" == true ]]; then
+    print_section "5. Installing frontend dependencies"
+    (
+        cd "$FRONTEND_DIR"
+        # Vite, TypeScript and native build tools may be dev or optional dependencies.
+        npm_args=(--include=dev --include=optional --engine-strict --no-fund)
+        if [[ -f package-lock.json || -f npm-shrinkwrap.json ]]; then
+            log_info "Installing the locked dependency tree with npm ci..."
+            npm ci "${npm_args[@]}"
+        else
+            log_info "Creating frontend/package-lock.json with npm install..."
+            npm install --package-lock=true "${npm_args[@]}"
+            log_info "Commit frontend/package-lock.json for reproducible installs."
+        fi
+
+        print_section "6. Verifying frontend installation"
+        vite_entry="node_modules/vite/bin/vite.js"
+        if [[ ! -f "$vite_entry" ]]; then
+            log_error "Missing frontend/$vite_entry required by scripts/run.sh."
+            exit 1
+        fi
+        node "$vite_entry" --version
+        npm run build
+    )
+    log_success "Frontend dependencies installed and build verified."
+else
+    log_info "Skipped frontend installation. Use ALBUS_FRONTEND__ENABLED=false when running."
+fi
+
 log_info "Set ENV in the root .env or process environment, then run ./albus.sh run."
 if declare -F print_footer >/dev/null; then print_footer; fi

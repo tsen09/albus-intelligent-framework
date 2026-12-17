@@ -11,3 +11,4 @@ from .base import (
 )
 from .logging_settings import LoggingSettings
 from .database_settings import DatabaseSettings
+from .frontend_settings import FrontendSettings

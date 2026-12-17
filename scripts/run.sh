@@ -113,21 +113,33 @@ ensure_setup
 [[ "$ALBUS_ENV_FILE" == /* ]] || export ALBUS_ENV_FILE="$PWD/$ALBUS_ENV_FILE"
 cd "$PROJECT_ROOT/backend"
 
-# Replace the shell and then re-exec Python as a normal Uvicorn CLI process.
-# This keeps reload workers independent of stdin and preserves signal delivery.
+# Keep a supervisor only when both services are enabled.
 exec "$VENV_PYTHON" - <<'PY'
 import os
+import shutil
+import signal
+import subprocess
 import sys
+import time
 import tomllib
+from importlib import import_module
 from pathlib import Path
 
 from dotenv import load_dotenv
 
+root = Path.cwd().parent
 env = os.environ
+# Resolve Node before loading backend-only environment variables.
+node = shutil.which("node")
+ui_env = {key: env[key] for key in (
+    "PATH", "HOME", "USER", "LANG", "TERM", "TMPDIR", "XDG_CACHE_HOME",
+    "LC_ALL", "NO_COLOR", "FORCE_COLOR"
+) if key in env}
+
 dotenv = Path(env["ALBUS_ENV_FILE"])
 if dotenv.is_file():
     load_dotenv(dotenv, override=False, interpolate=False)
-elif dotenv != Path.cwd().parent / ".env":
+elif dotenv != root / ".env":
     sys.exit(f"Missing ALBUS_ENV_FILE at {dotenv}")
 
 stage = env.get("ENV")
@@ -135,37 +147,24 @@ if stage not in {"development", "testing", "staging", "production"}:
     sys.exit("Set ENV to development, testing, staging or production.")
 
 directory = Path(env["ALBUS_CONFIG_DIR"])
-files = [directory / f"{stage}.toml"]
-if (directory / "base.toml").is_file():
-    files.insert(0, directory / "base.toml")
-for path in files:
-    if not path.is_file():
-        sys.exit(f"Missing Albus configuration file at {path}")
+# Preserve direct config layouts and support backend/config/global/.
+if not (directory / f"{stage}.toml").is_file() and (directory / "global").is_dir():
+    directory /= "global"
 
-def bootstrap_options():
-    """Read only server options until albus.shared.config exposes get_settings."""
-    options = {}
-    for path in files:
-        try:
-            with path.open("rb") as stream:
-                section = tomllib.load(stream).get("application", {})
-        except (OSError, ValueError):
-            sys.exit(f"Cannot read valid TOML from {path}")
+sections = {"application": {}, "frontend": {}}
+for path in (directory / "base.toml", directory / f"{stage}.toml"):
+    if path.name == "base.toml" and not path.exists():
+        continue
+    try:
+        with path.open("rb") as stream:
+            data = tomllib.load(stream)
+    except (OSError, ValueError) as exc:
+        sys.exit(f"Cannot load {path}: {exc}")
+    for name, values in sections.items():
+        section = data.get(name, {})
         if not isinstance(section, dict):
-            sys.exit(f"Expected [application] in {path}")
-        options.update(section)
-
-    def option(key):
-        return env.get(f"ALBUS_APPLICATION__{key.upper()}", options.get(key, False if key == "reload" else None))
-
-    host, port, reload = option("host"), option("port"), option("reload")
-    if isinstance(port, str) and port.isdecimal():
-        port = int(port)
-    if isinstance(reload, str):
-        reload = {"true": True, "false": False, "1": True, "0": False}.get(reload.lower())
-    return host, port, reload
-
-from importlib import import_module
+            sys.exit(f"Expected [{name}] in {path}")
+        values.update(section)
 
 try:
     config = import_module("albus.shared.config")
@@ -174,25 +173,138 @@ except ModuleNotFoundError as exc:
         raise
     config = None
 
-if hasattr(config, "get_settings"):
-    app = config.get_settings().application
-    host, port, reload = app.host, app.port, getattr(app, "reload", False)
-else:
-    host, port, reload = bootstrap_options()
+settings = config.get_settings() if hasattr(config, "get_settings") else None
 
-if not isinstance(host, str) or not host.strip():
-    sys.exit("Invalid application.host")
-if type(port) is not int or not 1 <= port <= 65535:
-    sys.exit("Invalid application.port (expected 1–65535)")
-if type(reload) is not bool:
-    sys.exit("Invalid application.reload (expected true or false)")
 
-module = env.get("ALBUS_APP_MODULE")
-if not module:
-    module = "app.main:app" if Path("app/main.py").is_file() else "src.main:app"
+def option(section, key, default=None):
+    model = getattr(settings, section, None)
+    value = getattr(model, key, sections[section].get(key, default))
+    return env.get(f"ALBUS_{section.upper()}__{key.upper()}", value)
+
+
+def flag(section, key, default):
+    value = option(section, key, default)
+    if type(value) is bool:
+        return value
+    if isinstance(value, str):
+        parsed = {"true": True, "false": False, "1": True, "0": False}.get(
+            value.strip().lower()
+        )
+        if parsed is not None:
+            return parsed
+    sys.exit(f"Invalid {section}.{key} (expected true or false)")
+
+
+def address(section, default_host=None, default_port=None):
+    host = option(section, "host", default_host)
+    port = option(section, "port", default_port)
+    if not isinstance(host, str) or not host.strip() or host.strip().startswith("-"):
+        sys.exit(f"Invalid {section}.host")
+    if isinstance(port, str) and port.isdecimal():
+        port = int(port)
+    if type(port) is not int or not 1 <= port <= 65535:
+        sys.exit(f"Invalid {section}.port (expected 1–65535)")
+    return host.strip(), port
+
+
+def url(host, port):
+    host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
+    if ":" in host:
+        host = f"[{host}]"
+    return f"http://{host}:{port}"
+
+
+host, port = address("application")
+reload = flag("application", "reload", False)
+module = env.get("ALBUS_APP_MODULE") or (
+    "app.main:app" if Path("app/main.py").is_file() else "src.main:app"
+)
 args = [sys.executable, "-m", "uvicorn", module, "--host", host, "--port", str(port)]
 if reload:
     args.append("--reload")
-print(f"Starting Albus | {stage} | {module} | {host}:{port} | reload={reload}", flush=True)
-os.execv(sys.executable, args)
+
+print(f"Albus | {stage} | {module} | {url(host, port)} | reload={reload}", flush=True)
+if not flag("frontend", "enabled", stage == "development"):
+    os.execv(sys.executable, args)
+
+ui_host, ui_port = address("frontend", "127.0.0.1", 3000)
+if ui_port == port:
+    sys.exit("Choose different application.port and frontend.port values.")
+
+frontend = root / "frontend"
+vite = frontend / "node_modules/vite/bin/vite.js"
+if not node:
+    sys.exit("Node.js is required for the frontend. Check your WSL PATH.")
+if not (frontend / "package.json").is_file():
+    sys.exit(f"Missing {frontend / 'package.json'}")
+if not vite.is_file():
+    sys.exit("Vite is missing. Run 'npm --prefix frontend install' from the project root.")
+
+ui_env.update(
+    ALBUS_FRONTEND_HOST=ui_host,
+    ALBUS_FRONTEND_PORT=str(ui_port),
+    ALBUS_BACKEND_URL=url(host, port),
+)
+# Launch local Vite directly so package manager wrappers cannot orphan it.
+ui_args = [node, str(vite), "--host", ui_host, "--port", str(ui_port), "--strictPort"]
+print(f"Frontend | {url(ui_host, ui_port)} | Ctrl+C stops both services", flush=True)
+
+children = {}
+stop_signal = None
+
+
+def request_stop(signum, frame):
+    global stop_signal
+    stop_signal = signum
+
+
+def signal_groups(sig):
+    for child in children.values():
+        try:
+            os.killpg(child.pid, sig)
+        except ProcessLookupError:
+            pass
+
+
+for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+    signal.signal(sig, request_stop)
+
+status = 0
+try:
+    children["Backend"] = subprocess.Popen(
+        args, stdin=subprocess.DEVNULL, start_new_session=True
+    )
+    children["Frontend"] = subprocess.Popen(
+        ui_args, cwd=frontend, env=ui_env,
+        stdin=subprocess.DEVNULL, start_new_session=True,
+    )
+    while stop_signal is None:
+        for name, child in children.items():
+            code = child.poll()
+            if code is not None:
+                print(f"{name} exited with status {code}.", file=sys.stderr)
+                status = (128 - code if code < 0 else code) or 1
+                break
+        else:
+            time.sleep(0.2)
+            continue
+        break
+except OSError as exc:
+    print(f"Cannot start Albus: {exc}", file=sys.stderr)
+    status = 1
+finally:
+    print("Stopping Albus services...", flush=True)
+    signal_groups(signal.SIGTERM)
+    deadline = time.monotonic() + 8
+    for child in children.values():
+        try:
+            child.wait(timeout=max(0, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            break
+    # Include any remaining reload workers, even if their parent exited.
+    signal_groups(signal.SIGKILL)
+    for child in children.values():
+        child.wait()
+
+sys.exit(status)
 PY
