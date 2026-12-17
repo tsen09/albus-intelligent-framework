@@ -1,17 +1,13 @@
 #!/usr/bin/env bash
-# ============================================================================
-# Albus | Modular Python Backend Framework
-# ============================================================================
+# Albus | Modular Python Backend Framework and Reference Client
 set -Eeuo pipefail
 
 PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPTS_DIR="$PROJECT_ROOT/scripts"
 SETUP_SCRIPT="$SCRIPTS_DIR/setup.sh"
 RUN_SCRIPT="$SCRIPTS_DIR/run.sh"
+PREFLIGHT_SCRIPT="$SCRIPTS_DIR/preflight.sh"
 UNINSTALL_SCRIPT="$SCRIPTS_DIR/uninstall.sh"
-if [[ ! -e "$UNINSTALL_SCRIPT" && -f "$SCRIPTS_DIR/remove.sh" ]]; then
-    UNINSTALL_SCRIPT="$SCRIPTS_DIR/remove.sh"
-fi
 
 if [[ ! -r "$SCRIPTS_DIR/lib/common.sh" ]]; then
     printf 'Albus requires %s\n' "$SCRIPTS_DIR/lib/common.sh" >&2
@@ -21,28 +17,36 @@ source "$SCRIPTS_DIR/lib/common.sh"
 
 show_help() {
     print_banner
-    printf '%bUSAGE%b\n' "${BOLD:-}" "${RESET:-}"
     cat <<'HELP'
+USAGE
   ./albus.sh <command> [options]
 
 COMMANDS
-  setup      -s, --setup                Install backend and local packages
-  run        --run                      Start Albus using ENV
-  remove     -r, --remove               Uninstall Albus
-  uninstall  --uninstall                Alias for remove
-  version    -v, --version              Show the backend project version
-  help       -h, --help                 Show this help
+  setup      -s, --setup       Install backend and frontend dependencies
+  run            --run         Start FastAPI and the configured Vite client
+  preflight  -p, --preflight   Run development and CI checks
+  remove     -r, --remove      Remove local environments and generated files
+  uninstall      --uninstall   Alias for remove
+  version    -v, --version     Show the backend project version
+  help       -h, --help        Show this help
 
 OPTIONS
-  -y, --yes    Skip the CLI confirmation for remove or uninstall only
+  preflight   --backend-only | --frontend-only
+              --offline, --coverage, --fail-fast, -h, --help
+  remove      -n, --dry-run   Preview cleanup
+              -y, --yes       Skip confirmation
+              -h, --help      Show cleanup help
 
 EXAMPLES
-  bash albus.sh setup
+  ./albus.sh setup
   ./albus.sh run
-  ENV=testing ./albus.sh run
-  ./albus.sh remove
+  ENV=testing ALBUS_FRONTEND__ENABLED=false ./albus.sh run
+  ./albus.sh preflight --backend-only --coverage
+  ./albus.sh remove --dry-run
 
 ENV can be development, testing, staging or production.
+Set ALBUS_FRONTEND__ENABLED=false for backend-only setup, run or preflight.
+Removal covers both services regardless of ENV.
 HELP
 }
 
@@ -51,27 +55,24 @@ usage_error() {
     exit 2
 }
 
-# Only touch known entry points. Explicit Bash dispatch also works on
-# read-only checkouts where the execute bit cannot be restored.
 prepare_permissions() {
     local file
     for file in "$@"; do
         if [[ -f "$file" && ! -L "$file" && ! -x "$file" ]]; then
-            if ! chmod u+x -- "$file"; then
-                printf 'Could not set execute permission on %s. Use bash to launch it.\n' "$file" >&2
-            fi
+            chmod u+x -- "$file" || printf 'Could not set execute permission on %s. Use bash to launch it.\n' "$file" >&2
         fi
     done
 }
 
 execute_script() {
     local script="$1"
+    shift
     if [[ ! -f "$script" || ! -r "$script" ]]; then
         log_error "Missing or unreadable script: $script" >&2
         exit 1
     fi
-    prepare_permissions "$script"
-    exec bash "$script"
+    # Preserve argument boundaries, signals and the child exit status.
+    exec bash "$script" "$@"
 }
 
 show_version() {
@@ -100,44 +101,45 @@ PY
     exit 1
 }
 
-confirm_uninstallation() {
-    local response
-    if [[ ! -t 0 ]]; then
-        log_error "Interactive confirmation required. Use remove --yes to proceed." >&2
-        exit 1
+remove_local() {
+    # uninstall.sh owns confirmation. Never pass preview flags to a legacy
+    # remove.sh that might silently ignore them and delete files.
+    if [[ -e "$UNINSTALL_SCRIPT" || ! -f "$SCRIPTS_DIR/remove.sh" ]]; then
+        execute_script "$UNINSTALL_SCRIPT" "$@"
     fi
-    printf '%bWARNING%b\nThis will uninstall Albus and remove its local environment.\n' \
-        "${AMBER:-}" "${RESET:-}"
-    if read -r -p 'Continue? [y/N] ' response; then
-        case "$response" in
-            y|Y|[Yy][Ee][Ss]) return 0 ;;
-        esac
+    if (( $# == 0 )); then
+        local response
+        if [[ ! -t 0 ]]; then
+            log_error "Interactive confirmation required. Use remove --yes to proceed." >&2
+            exit 1
+        fi
+        if ! read -r -p 'Run legacy remove.sh to uninstall Albus? [y/N] ' response ||
+           [[ ! "$response" =~ ^[Yy]([Ee][Ss])?$ ]]; then
+            log_info "Uninstallation cancelled."
+            exit 0
+        fi
+    elif [[ $# != 1 || ( "$1" != --yes && "$1" != -y ) ]]; then
+        usage_error "Legacy remove.sh supports only -y or --yes. Install scripts/uninstall.sh for preview."
     fi
-    log_info "Uninstallation cancelled."
-    exit 0
+    execute_script "$SCRIPTS_DIR/remove.sh"
 }
 
 main() {
     local action="${1-help}"
     if (( $# )); then shift; fi
     case "$action" in
-        remove|--remove|-r|uninstall|--uninstall)
-            if (( $# == 0 )); then
-                confirm_uninstallation
-            elif [[ $# != 1 || ( "$1" != --yes && "$1" != -y ) ]]; then
-                usage_error "Uninstall accepts only -y or --yes."
-            fi
-            execute_script "$UNINSTALL_SCRIPT"
-            ;;
         setup|--setup|-s)
             (( $# == 0 )) || usage_error "Setup takes no additional arguments."
-            prepare_permissions "$PROJECT_ROOT/albus.sh" "$RUN_SCRIPT" "$UNINSTALL_SCRIPT"
+            prepare_permissions "$PROJECT_ROOT/albus.sh" "$SETUP_SCRIPT" "$RUN_SCRIPT" \
+                "$PREFLIGHT_SCRIPT" "$UNINSTALL_SCRIPT"
             execute_script "$SETUP_SCRIPT"
             ;;
         run|--run)
             (( $# == 0 )) || usage_error "Run takes no arguments. Set ENV before the command."
             execute_script "$RUN_SCRIPT"
             ;;
+        preflight|--preflight|-p) execute_script "$PREFLIGHT_SCRIPT" "$@" ;;
+        remove|--remove|-r|uninstall|--uninstall) remove_local "$@" ;;
         help|--help|-h)
             (( $# == 0 )) || usage_error "Help takes no arguments."
             show_help

@@ -1,225 +1,167 @@
-
 #!/usr/bin/env bash
-
+# Albus | Remove local backend and frontend installations.
 set -Eeuo pipefail
 
-# ============================================================================
-# Albus - Intelligent Personal Butler
-# Uninstallation Script
-# ============================================================================
+SCRIPT_DIR="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd -P -- "$SCRIPT_DIR/.." && pwd)"
+source "$SCRIPT_DIR/lib/common.sh"
 
-# ----------------------------------------------------------------------------
-# Project Paths
-# ----------------------------------------------------------------------------
-
-PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-SCRIPTS_DIR="$PROJECT_ROOT/scripts"
-
-# ----------------------------------------------------------------------------
-# Shared Terminal Utilities
-# ----------------------------------------------------------------------------
-
-source "$SCRIPTS_DIR/lib/common.sh"
-
-# ============================================================================
-# Configuration
-# ============================================================================
+if ! declare -F print_section >/dev/null; then
+    print_section() { log_info "$1"; }
+fi
 
 AUTO_CONFIRM=false
-
-# ============================================================================
-# Help
-# ============================================================================
+DRY_RUN=false
 
 show_help() {
     print_banner
+    cat <<'HELP'
+Usage: ./albus.sh --remove [options]
+       bash scripts/uninstall.sh [options]
 
-    printf '%bUSAGE%b\n' "$BOLD" "$RESET"
-    printf '  ./albus.sh --remove [options]\n\n'
+  -n, --dry-run   List existing cleanup targets without deleting anything
+  -y, --yes       Skip confirmation
+  -h, --help      Show this help
 
-    printf '%bOPTIONS%b\n' "$BOLD" "$RESET"
-    printf '  %b-y, --yes%b    Skip confirmation prompts\n' "$CYAN" "$RESET"
-    printf '  %b-h, --help%b   Display this help message\n\n' "$CYAN" "$RESET"
+Stop Albus before uninstalling. Both services are cleaned regardless of ENV.
+HELP
 }
 
-# ============================================================================
-# Argument Parsing
-# ============================================================================
-
 parse_arguments() {
-    while [[ $# -gt 0 ]]; do
-        case "$1" in
-            -y|--yes)
-                AUTO_CONFIRM=true
-                shift
-                ;;
-
-            -h|--help)
-                show_help
-                exit 0
-                ;;
-
-            *)
-                log_error "Unknown option: $1"
-                show_help
-                exit 1
-                ;;
+    local arg
+    for arg in "$@"; do
+        case "$arg" in
+            -n|--dry-run) DRY_RUN=true ;;
+            -y|--yes) AUTO_CONFIRM=true ;;
+            -h|--help) show_help; exit 0 ;;
+            *) log_error "Unknown option: $arg"; show_help; exit 1 ;;
         esac
     done
 }
 
-# ============================================================================
-# Confirmation
-# ============================================================================
+validate_project() {
+    local service
+    if [[ "$PROJECT_ROOT" == / || "$SCRIPT_DIR" != "$PROJECT_ROOT/scripts" ]]; then
+        log_error "Run this script from the Albus scripts directory."
+        exit 1
+    fi
+    # Never traverse symlinked service roots, even when only one is installed.
+    for service in backend frontend; do
+        if [[ -L "$PROJECT_ROOT/$service" ]]; then
+            log_error "Refusing cleanup through a symlinked $service directory."
+            exit 1
+        fi
+    done
+    if [[ ! -f "$PROJECT_ROOT/backend/pyproject.toml" &&
+          ! -f "$PROJECT_ROOT/frontend/package.json" ]]; then
+        log_error "No Albus backend or frontend project manifest found."
+        exit 1
+    fi
+}
 
 confirm_uninstallation() {
-
-    if [[ "$AUTO_CONFIRM" == true ]]; then
-        log_warning "Confirmation skipped (--yes)."
+    local response
+    if [[ "$DRY_RUN" == true ]]; then
+        log_info "Preview only. No files will be removed."
         return 0
     fi
 
-    printf '\n'
-    printf '%bWARNING%b\n' "$YELLOW" "$RESET"
-    printf '  This will remove Albus'\''s local Python environment\n'
-    printf '  and generated build/cache artifacts.\n\n'
-
-    printf '  The following will be preserved:\n'
-    printf '    - Source code and Git history\n'
-    printf '    - Project configuration and documentation\n'
-    printf '    - uv.lock and pyproject.toml\n'
-    printf '    - Environment configuration files\n'
-    printf '    - System-wide uv and Python installations\n'
-    printf '    - User-level dependencies and caches\n\n'
-
+    printf '\nProject: %s\n' "$PROJECT_ROOT"
+    printf '%s\n' \
+        'Stop the backend and frontend before continuing.' \
+        'Removes backend/.venv, frontend/node_modules, generated builds,' \
+        'frontend coverage, and Python, Vite and TypeScript caches.' \
+        'Keeps source, Git history, .env, settings, lockfiles and global tools.'
+    if [[ "$AUTO_CONFIRM" == true ]]; then
+        log_info "Confirmation skipped (--yes)."
+        return 0
+    fi
     if [[ ! -t 0 ]]; then
-        log_error "Interactive confirmation required. Use --yes to proceed."
+        log_error "Interactive confirmation required. Use --yes or --dry-run."
         exit 1
     fi
-
-    read -r -p "  Are you sure you want to uninstall Albus? [y/N]: " response || {
-        log_warning "No confirmation received. Uninstallation cancelled."
+    if ! read -r -p "Remove the local Albus installation? [y/N] " response; then
+        log_info "No confirmation received. Cancelled."
         exit 0
-    }
-
+    fi
     case "$response" in
-        [yY])
-            log_success "Uninstallation confirmed."
-            return 0
-            ;;
-
-        [nN]|"")
-            log_info "Uninstallation cancelled."
-            exit 0
-            ;;
-
-        *)
-            log_warning "Invalid response. Please enter y or n."
-            log_info "Uninstallation cancelled."
-            exit 0
-            ;;
+        [yY]|[yY][eE][sS]) return 0 ;;
+        *) log_info "Uninstallation cancelled."; exit 0 ;;
     esac
 }
 
-# ============================================================================
-# Cleanup
-# ============================================================================
-
-remove_directory() {
-    local target="$1"
-
-    if [[ -d "$target" || -L "$target" ]]; then
-        if rm -rf -- "$target"; then
-            log_success "Removed: ${target#"$PROJECT_ROOT"/}"
+clean_target() {
+    local relative="$1" kind="${2:-directory}"
+    local path="$PROJECT_ROOT/$relative"
+    if [[ ! -L "$path" ]]; then
+        if [[ "$kind" == file ]]; then
+            [[ -f "$path" ]] || return 0
         else
-            log_error "Failed to remove: ${target#"$PROJECT_ROOT"/}"
-            return 1
+            [[ -d "$path" ]] || return 0
         fi
     fi
+    if [[ "$DRY_RUN" == true ]]; then
+        printf '  %s\n' "$path"
+        return 0
+    fi
+    # No trailing slash: a linked target is unlinked without following it.
+    if [[ "$kind" == file || -L "$path" ]]; then
+        rm -f -- "$path" || { log_error "Cannot remove $relative"; return 1; }
+    else
+        rm -rf -- "$path" || { log_error "Cannot remove $relative"; return 1; }
+    fi
+    log_success "Removed $relative"
 }
 
-remove_generated_artifacts() {
-    local target
-
-    # ------------------------------------------------------------------------
-    # Remove the Python virtual environment.
-    # ------------------------------------------------------------------------
-
-    remove_directory "$PROJECT_ROOT/backend/.venv"
-
-    # ------------------------------------------------------------------------
-    # Remove common project-level caches and build artifacts.
-    # ------------------------------------------------------------------------
-
-    for target in \
-        "$PROJECT_ROOT/__pycache__" \
-        "$PROJECT_ROOT/.pytest_cache" \
-        "$PROJECT_ROOT/.ruff_cache" \
-        "$PROJECT_ROOT/.mypy_cache" \
-        "$PROJECT_ROOT/build" \
-        "$PROJECT_ROOT/dist" \
-        "$PROJECT_ROOT/backend/__pycache__" \
-        "$PROJECT_ROOT/backend/.pytest_cache" \
-        "$PROJECT_ROOT/backend/.ruff_cache" \
-        "$PROJECT_ROOT/backend/.mypy_cache" \
-        "$PROJECT_ROOT/backend/build" \
-        "$PROJECT_ROOT/backend/dist"
-    do
-        remove_directory "$target"
-    done
-
-    # ------------------------------------------------------------------------
-    # Remove nested Python caches and generated package metadata.
-    # Preserve Git, IDE configuration, and virtual environments.
-    # ------------------------------------------------------------------------
-
-    if ! find "$PROJECT_ROOT" \
-        -type d \( \
-            -name .git -o \
-            -name .venv -o \
-            -name .idea -o \
-            -name .github \
-        \) -prune -o \
-        -type d \( \
-            -name __pycache__ -o \
-            -name .pytest_cache -o \
-            -name .ruff_cache -o \
-            -name .mypy_cache -o \
-            -name '*.egg-info' \
-        \) -prune -exec rm -rf -- {} +; then
-
-        log_error "Failed to clean generated Python artifacts."
+clean_python_caches() {
+    local -a action=(-print)
+    if [[ "$DRY_RUN" == false ]]; then
+        action=(-exec rm -rf -- '{}' +)
+    fi
+    # Skip other environments, dependencies, protected trees and build
+    # directories already handled by clean_target. Do not follow symlinks.
+    if ! find -P "$PROJECT_ROOT" -type d \( \
+        -name .git -o -name .github -o -name .idea -o -name .vscode -o \
+        -name .venv -o -name venv -o -name node_modules -o \
+        -name frontend -o -name build -o -name dist \
+    \) -prune -o -type d \( \
+        -name __pycache__ -o -name .pytest_cache -o -name .ruff_cache -o \
+        -name .mypy_cache -o -name '*.egg-info' \
+    \) -prune "${action[@]}"; then
+        log_error "Failed to process generated Python artifacts."
         return 1
     fi
-
-    log_success "Generated Python artifacts cleaned."
 }
 
-# ============================================================================
-# Main
-# ============================================================================
-
 main() {
+    local target
     parse_arguments "$@"
-
-    log_info "Preparing to uninstall Albus..."
-
+    validate_project
     confirm_uninstallation
 
-    printf '\n'
-    print_section "Removing Albus environment"
+    print_section "1. Backend environment and Python build artifacts"
+    for target in backend/.venv backend/build backend/dist build dist; do
+        clean_target "$target"
+    done
+    clean_python_caches
 
-    remove_generated_artifacts
+    print_section "2. Frontend dependencies and generated artifacts"
+    for target in frontend/node_modules frontend/dist frontend/.vite \
+                  frontend/.vite-temp frontend/coverage; do
+        clean_target "$target"
+    done
+    # Vite's standard TypeScript caches under node_modules went with it.
+    for target in "$PROJECT_ROOT"/frontend/*.tsbuildinfo; do
+        clean_target "${target#"$PROJECT_ROOT"/}" file
+    done
 
-    printf '\n'
-    log_success "Albus environment successfully removed."
-    printf '\n'
-
-    printf '%bAlbus has been uninstalled.%b\n' "$BOLD" "$GREEN"
-    printf '  Project source files and Git history remain intact.\n'
-    printf '  Run ./albus.sh setup whenever you want to reinstall.\n\n'
-
-    print_footer
+    if [[ "$DRY_RUN" == true ]]; then
+        log_info "Preview complete. No files were removed."
+    else
+        log_success "Albus local installation removed."
+        log_info "Run ./albus.sh setup to reinstall."
+    fi
+    if declare -F print_footer >/dev/null; then print_footer; fi
 }
 
 main "$@"
