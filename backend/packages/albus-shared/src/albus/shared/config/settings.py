@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Self
 
-from pydantic import PrivateAttr, SecretStr, ValidationError, model_validator
+from pydantic import PrivateAttr, SecretStr, ValidationError, model_validator, Field
 
 from .enums import Environment
 from .loader import ConfigurationError, read_sources
@@ -17,7 +17,8 @@ from albus.shared.config.schemas import (
     LLMSettings,
     LoggingSettings,
     ModelProfile,
-    Name
+    Name,
+    FrontendSettings
 )
 
 
@@ -26,6 +27,9 @@ class Settings(ConfigModel):
 
     environment: Environment
     application: ApplicationSettings
+    frontend: FrontendSettings = Field(
+        default_factory=FrontendSettings
+    )
     database: DatabaseSettings
     logging: LoggingSettings
     llm: LLMSettings
