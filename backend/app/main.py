@@ -1,12 +1,15 @@
+"""Albus - FastAPI application entry point."""
+
 import os
 import tomllib
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-
+from app.api.v1.chat import router as chat_router
 
 # ---------------------------------------------------------------------------
 # Application configuration
@@ -23,7 +26,7 @@ with open(PROJECT_ROOT / "pyproject.toml", "rb") as file:
 
 VERSION = PROJECT_METADATA["version"]
 APP_NAME = PROJECT_METADATA["name"]
-ENVIRONMENT = os.getenv("ENV", "development")  # Defaults to development if not set
+ENVIRONMENT = os.getenv("ENV", "development")
 
 
 # ---------------------------------------------------------------------------
@@ -32,20 +35,32 @@ ENVIRONMENT = os.getenv("ENV", "development")  # Defaults to development if not 
 
 app = FastAPI(
     title=APP_NAME,
-    description="A reusable Python backend framework for building intelligent assistants.",
+    description=(
+        "A reusable Python backend framework for building "
+        "intelligent assistants."
+    ),
     version=VERSION,
 )
 
-app.mount("/.github/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
+app.mount(
+    "/.github/assets",
+    StaticFiles(directory=str(ASSETS_DIR)),
+    name="assets",
+)
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 
 # ---------------------------------------------------------------------------
-# Routes
+# Application Routes
 # ---------------------------------------------------------------------------
 
-@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+
+@app.get(
+    "/",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+)
 async def home(request: Request):
     """Serve the Albus backend home dev landing page."""
 
@@ -59,7 +74,10 @@ async def home(request: Request):
     )
 
 
-@app.get("/health", tags=["Health"])
+@app.get(
+    "/health",
+    tags=["Health"],
+)
 async def health_check():
     """Check backend service health."""
 
@@ -69,3 +87,9 @@ async def health_check():
         "version": VERSION,
         "environment": ENVIRONMENT,
     }
+
+
+app.include_router(
+    chat_router,
+    prefix="/api/v1",
+)
