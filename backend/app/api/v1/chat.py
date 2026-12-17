@@ -3,7 +3,7 @@
 from typing import Literal
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict, model_validator
 
 router = APIRouter(
     prefix="/chat",
@@ -93,7 +93,7 @@ class ChatResponse(BaseModel):
 
 
 
-@app.post(
+@router.post(
     "",
     response_model=ChatResponse,
     tags=["Chat"],
