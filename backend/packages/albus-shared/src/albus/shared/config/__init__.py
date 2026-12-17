@@ -9,7 +9,8 @@ from albus.shared.config.schemas import (
     LLMSettings,
     LoggingSettings,
     ModelProfile,
-    ProviderSettings
+    ProviderSettings,
+    FrontendSettings,
 )
 from .settings import Settings, get_settings, load_settings
 
@@ -27,4 +28,5 @@ __all__ = [
     "Settings",
     "get_settings",
     "load_settings",
+    "FrontendSettings",
 ]
