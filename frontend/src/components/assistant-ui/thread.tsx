@@ -6,11 +6,9 @@ import {
   ThreadPrimitive,
 } from "@assistant-ui/react";
 
-import {
-  ArrowUp,
-  Square,
-  Sparkles,
-} from "lucide-react";
+import { ArrowUp, Square } from "lucide-react";
+
+import { AlbusLogo } from "@/components/branding/albus-logo";
 
 function UserMessage() {
   return (
@@ -35,14 +33,8 @@ function AssistantMessage() {
     <MessagePrimitive.Root
       className="flex items-start gap-4 py-5"
     >
-      <div
-        className="
-          flex size-9 shrink-0 items-center
-          justify-center rounded-xl
-          bg-violet-500/15 text-violet-400
-        "
-      >
-        <Sparkles size={19} />
+      <div aria-hidden="true" className="shrink-0">
+        <AlbusLogo variant="icon" theme="dark" className="size-10" />
       </div>
 
       <div className="min-w-0 flex-1">
@@ -80,12 +72,13 @@ export function Thread() {
                 justify-center pt-32 text-center
               "
             >
-              <Sparkles
-                size={42}
-                className="mb-6 text-violet-400"
-              />
+              <AlbusLogo
+              variant="icon"
+              theme="dark"
+              className="mb-6 size-24"
+            />
 
-              <h1 className="text-3xl font-semibold">
+            <h1 className="text-3xl font-semibold">
                 How can I help you today?
               </h1>
 
