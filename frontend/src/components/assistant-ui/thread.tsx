@@ -1,11 +1,14 @@
 import {
   ComposerPrimitive,
+  ErrorPrimitive,
+  useAuiState,
   MessagePrimitive,
   ThreadPrimitive,
 } from "@assistant-ui/react";
 
 import {
   ArrowUp,
+  Square,
   Sparkles,
 } from "lucide-react";
 
@@ -49,6 +52,11 @@ function AssistantMessage() {
 
         <div className="whitespace-pre-wrap leading-7">
           <MessagePrimitive.Parts />
+          <MessagePrimitive.Error>
+            <ErrorPrimitive.Root role="alert" className="mt-2 text-sm text-red-400">
+              <ErrorPrimitive.Message />
+            </ErrorPrimitive.Root>
+          </MessagePrimitive.Error>
         </div>
       </div>
     </MessagePrimitive.Root>
@@ -56,6 +64,7 @@ function AssistantMessage() {
 }
 
 export function Thread() {
+  const running = useAuiState((state) => state.thread.isRunning);
   return (
     <ThreadPrimitive.Root
       className="flex h-full flex-col"
@@ -116,17 +125,26 @@ export function Thread() {
             "
           />
 
-          <ComposerPrimitive.Send
-            aria-label="Send message"
-            className="
-              flex size-10 items-center justify-center
-              rounded-xl bg-violet-600 text-white
-              hover:bg-violet-500
-              disabled:opacity-40
-            "
-          >
-            <ArrowUp size={20} />
-          </ComposerPrimitive.Send>
+          {running ? (
+            <ComposerPrimitive.Cancel
+              aria-label="Stop response"
+              className="flex size-10 items-center justify-center rounded-xl bg-violet-600 text-white hover:bg-violet-500"
+            >
+              <Square size={16} fill="currentColor" />
+            </ComposerPrimitive.Cancel>
+          ) : (
+            <ComposerPrimitive.Send
+              aria-label="Send message"
+              className="
+                flex size-10 items-center justify-center
+                rounded-xl bg-violet-600 text-white
+                hover:bg-violet-500
+                disabled:opacity-40
+              "
+            >
+              <ArrowUp size={20} />
+            </ComposerPrimitive.Send>
+          )}
         </ComposerPrimitive.Root>
 
         <p className="mt-3 text-center text-xs text-zinc-500">

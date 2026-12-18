@@ -8,5 +8,12 @@ export interface ChatRequest {
 }
 
 export interface ChatResponse {
-  message: string;
+  request_id: string;
+  message: { role: "assistant"; content: string };
+}
+
+export interface StreamResponse {
+  request_id: string;
+  event: "token" | "status" | "tool_start" | "tool_end" | "error" | "done";
+  content: string;
 }
