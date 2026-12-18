@@ -1,277 +1,194 @@
 <div align="center">
-    <picture>
-        <source
-            media="(prefers-color-scheme: dark)"
-            srcset=".github/assets/albus-banner-dark.png">
-        <img
-            src=".github/assets/albus-banner.png"
-            alt="Albus"
-            width="600">
-    </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/albus-banner-dark.png">
+    <img src=".github/assets/albus-banner.png" alt="Albus" width="600">
+  </picture>
 
-### A reusable Python backend framework for building intelligent assistants.
-
-**Build intelligent applications without reinventing the backend infrastructure.**
-
-Albus is a modular Python backend framework designed to provide reusable, production-ready foundations for intelligent assistant applications. From API infrastructure and shared utilities to model integrations, authorization, load balancing, observability, and extensible backend services, Albus brings essential building blocks together into a unified framework—allowing developers to focus on application-specific logic and intelligence rather than infrastructure.
-
-<br/>
-
-**Built with**
+  <h1>Albus</h1>
+  <p><strong>Open-source, full-stack AI harness for multi-user applications</strong></p>
 
 [![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Framework-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-ORM-D71F00?logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
-[![Pydantic](https://img.shields.io/badge/Pydantic-Validation-E92063?logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
-[![LangGraph](https://img.shields.io/badge/LangGraph-Agentic_AI-1C3C3C?logo=langchain&logoColor=white)](https://www.langchain.com/langgraph)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![React](https://img.shields.io/badge/React-20232A?logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?logo=langchain&logoColor=white)](https://docs.langchain.com/oss/python/langchain/overview)
+[![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?logo=langgraph&logoColor=white)](https://docs.langchain.com/oss/python/langgraph/overview)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+  <p>
+    <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+    <a href="#built-in-agents">Agents</a> &nbsp;·&nbsp;
+    <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
+    <a href="#deployment-and-isolation">Deployment</a> &nbsp;·&nbsp;
+    <a href="#release-targets">Release targets</a> &nbsp;·&nbsp;
+    <a href="#documentation">Documentation</a>
+  </p>
 </div>
 
 ---
 
-## What is Albus?
+Albus combines a **React chat interface**, a **Python backend**, and **reusable agents built with LangChain and LangGraph**. Use it to explore the codebase, research technical decisions, and turn requirements into an application plan.
 
-**Albus** is a reusable, modular Python backend framework designed to serve as the foundational infrastructure for building intelligent assistants and AI-powered applications.
+Fork the full application to build your own assistant, or [install the Python packages](#reuse-the-python-packages) in an existing project. You can change an agent’s instructions, tools, model, and workflow while keeping the conversation UI, configuration, logging, and database access in place.
 
-The goal of Albus is to become the **go-to backend infrastructure repository for intelligent assistants** — a centralised foundation where common backend capabilities are developed, maintained, and reused across projects rather than repeatedly implemented in individual applications.
+**Development status** · Active development. The capacity figures below are engineering targets. The API, monitoring, and deployment sections describe the planned architecture.
 
-Built with Python, Albus provides a collection of reusable, independently integrable components that can be installed into any compatible project. From API infrastructure and database abstractions to model integrations, authentication and authorisation, load balancing, observability, and shared utilities, Albus aims to bring the essential building blocks of intelligent assistant backends together under a unified framework.
+## Built-in agents
 
-By centralising these capabilities, Albus allows developers to focus on what makes each assistant unique — its intelligence, workflows, domain knowledge, and application-specific functionality — rather than reinventing foundational infrastructure.
+| Agent | What it does | Example request |
+| --- | --- | --- |
+| **Albus** | Explains the application, configuration, and extension points. | Where should I add a document search tool, and which existing modules can I reuse? |
+| **Research** | Evaluates technical options against a set of constraints. | Compare full-text and vector search for 20,000 documents containing product codes and natural-language descriptions. |
+| **Application planning** | Converts requirements and research into milestones, dependencies, and acceptance tests. | Plan a first release using PostgreSQL full-text search. Include ingestion, team permissions, and chat integration. |
 
-Albus is built around **reusability, modularity, extensibility, maintainability, and application independence**, evolving alongside the requirements of modern intelligent assistant systems.
+Future releases will add more built-in agents. Developers can reuse an agent as supplied, adapt its workflow, or use it as the starting point for a specialised agent.
 
-## Features
+For example, to adapt the research agent for internal documentation, replace its search tool with a permission-aware retriever. Keep the comparison workflow and change the output to cite internal document IDs. Test the same query under two accounts with different access rights and verify that each answer cites only documents the requester can read.
 
-- **FastAPI Foundation** — Reusable API infrastructure and backend components built around FastAPI.
-- **Database Infrastructure** — SQLAlchemy-based database engines, connection management, session handling, and reusable database abstractions.
-- **Model Encapsulators** — Unified abstractions for integrating, managing, and interacting with AI and machine learning models while isolating implementation details.
-- **Authentication & Authorisation** — Reusable security, authentication, and access-control infrastructure for assistant applications.
-- **Load Balancing** — Infrastructure abstractions for distributing workloads and managing scalable service and model integrations.
-- **Observability** — Shared capabilities for logging, monitoring, diagnostics, and tracking application behaviour.
-- **Shared Utilities** — Centralised, reusable backend utilities and common components available across consuming projects.
-- **Environment Configuration** — Flexible configuration management supporting development, testing, and production environments.
-- **Modular Architecture** — Independently integrable components designed to minimise coupling and maximise reuse across applications.
-- **Extensible Framework** — Designed to evolve with new infrastructure capabilities, integrations, and requirements.
-- **Python Native** — Built for modern Python applications with maintainable, type-friendly interfaces.
+## Quick start
 
----
-## Development Status
+For local development, use Bash with Git and curl, or WSL on Windows. The backend uses Python 3.13+ and [uv](https://docs.astral.sh/uv/). The frontend requires Node.js and npm. Have a PostgreSQL database and credentials for your model provider ready.
 
-> **Albus is currently under active development.**
->
-> The project is focused on establishing a reusable, modular Python backend foundation for intelligent assistants and AI-powered applications.
->
-> Current development efforts are focused on building and refining core backend infrastructure, including FastAPI components, database utilities, logging, exception handling, model encapsulators, configuration management, and other shared services.
->
-> The framework is being designed to be application-independent, allowing its components to be integrated, installed, and reused across multiple projects without coupling them to specific application logic or domains.
->
-> **The objective is to evolve Albus into the go-to backend infrastructure framework for building scalable, maintainable, and production-ready intelligent assistants.**
+### 1. Clone and install
 
----
-
-## 📚 Documentation
-
-Project documentation, planning, and architectural references are available in the [`.docs/`](.docs/) directory.
-
-| Document | Description |
-|----------|-------------|
-| 📘 [Project Vision](.docs/project-vision.md) | Defines Albus's vision, core principles, architectural boundaries, technology stack, and development direction. |
-| 🗺️ [Development Roadmap](.docs/development-roadmap.md) | Outlines the development plan, milestones, planned features, and progression from `v0.1.0` to `v1.0.0` MVP. |
-| 📄 [Executive Summary](.docs/albus-executive-summary.pdf) | Provides a concise overview of Albus, its objectives, architecture, capabilities, and development goals. |
-| 📐 [Project Blueprint](.docs/albus-blueprint.pdf) | Contains the detailed technical blueprint, concept, structure, and implementation direction. |
-
----
-
-## Design Principles
-
-Albus is built around the following principles to establish a reliable, reusable, and extensible backend foundation for intelligent assistants:
-
-- **Reusability** — Develop common backend capabilities once and make them available across multiple intelligent assistant projects.
-- **Modularity** — Design components as cohesive, independently integrable modules with minimal dependencies on other framework components.
-- **Separation of Concerns** — Keep backend infrastructure, application-specific business logic, and assistant intelligence decoupled.
-- **Extensibility** — Provide flexible foundations that can evolve with new models, integrations, infrastructure capabilities, and application requirements.
-- **Consistency** — Establish standardised interfaces, configurations, and backend behaviour across consuming applications.
-- **Scalability** — Build infrastructure capable of supporting growing workloads, expanding integrations, and increasingly complex assistant architectures.
-- **Reliability** — Prioritise robust, predictable, and maintainable infrastructure suitable for production-oriented applications.
-- **Maintainability** — Centralise shared functionality, reduce duplication, and simplify improvements across the ecosystem.
-- **Application Independence** — Keep Albus generic and domain-agnostic, allowing it to serve as the backend foundation for assistants across different domains and use cases.
-
----
-
-## ⚙️ Setup & Usage
-
-Follow these steps to clone, set up, and install Albus locally.
-
-### Prerequisites
-
-- **Git** – Required to clone the repository.
-- **curl** – Required by the setup script to install [uv](https://docs.astral.sh/uv/) automatically if it is not already available.
-
-**Note:** Python 3.13+ and `uv` do not need to be installed beforehand. Albus's setup script handles their installation automatically.
-
-### 1. Clone the Repository
+If you plan to maintain your own version, fork the repository first and use your fork's URL.
 
 ```bash
 git clone https://github.com/tsen09/albus-intelligent-framework.git
 cd albus-intelligent-framework
-```
-
-### 2. Set Up Albus
-
-Run the setup command to create the Python virtual environment and install the required dependencies using `uv`.
-
-```bash
 ./albus.sh setup
 ```
 
-Alternatively, use the shorthand:
+### 2. Configure your environment
+
+Create a local configuration file if you don't already have one.
 
 ```bash
-./albus.sh -s
+cp -n .env.example .env
 ```
 
-### 3. Configure the Environment
-
-Before developing or testing Albus, configure the environment variables.
-
-Create a `.env` file in the project root using the provided example:
-
-```bash
-cp .env.example .env
-```
-
-Set the appropriate environment in `.env`:
+Set the environment in the root `.env` file and fill in the database credentials and API key for your chosen model provider using the names in `.env.example`.
 
 ```dotenv
 ENV="development"
 ```
 
-Albus automatically loads the corresponding TOML configuration file from `backend/config/`:
+Check that the database host, port, and database name in `backend/config/global/development.toml` match your PostgreSQL instance. Set `ENV` to `testing`, `staging`, or `production` to select the corresponding TOML file in the same directory. Keep credentials out of version control.
 
-| Environment | Configuration file |
-|---|---|
-| Development | `backend/config/development.toml` |
-| Testing | `backend/config/testing.toml` |
-| Staging | `backend/config/staging.toml` |
-| Production | `backend/config/production.toml` |
-
-Update the selected TOML file with the appropriate application, database, and Python runtime settings.
-
-### 4. Install Albus as a Package
-
-To make Albus available for import within your local Python environment, install it in editable mode:
+### 3. Start Albus
 
 ```bash
-uv pip install -e .
+./albus.sh run
 ```
 
-Editable installation allows changes to the Albus source code to be reflected without reinstalling the package.
+Open the local chat interface and try this prompt.
 
-This is particularly useful when developing Albus alongside other intelligent assistant projects that consume it as a dependency.
+> How does Albus load its development configuration, and where should I add a setting for a new agent?
 
-### 5. Verify the Installation
+If startup fails, check the selected environment, database connectivity, and provider credentials. Run `./albus.sh --help` to see the commands supported by your checkout.
 
-Verify that Albus is installed in the active Python environment:
+<details>
+<summary>CLI reference</summary>
+
+| Command | Purpose |
+| --- | --- |
+| `./albus.sh setup` or `./albus.sh -s` | Install project dependencies and local packages. |
+| `./albus.sh run` | Start Albus using the selected environment. |
+| `./albus.sh --version` | Print the backend project version. |
+| `./albus.sh --help` | List commands and options. |
+| `./albus.sh --remove` or `./albus.sh -r` | Remove the local installation after confirmation. |
+| `./albus.sh --remove --yes` | Skip the removal confirmation. |
+
+</details>
+
+## Architecture
+
+The harness connects a model to tools, conversation state, and workflow logic. [LangChain](https://docs.langchain.com/oss/python/langchain/overview) provides the model, tool, and agent interfaces. [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) coordinates state transitions, branching, and multi-step execution.
+
+| Component | Responsibility |
+| --- | --- |
+| **Chat UI** · React and TypeScript | Collect user input and render conversations and agent responses. |
+| **Agent runtime** · `albus-harness` | Define agents, bind tools, and coordinate workflows. |
+| **Shared services** · `albus-shared` | Validate configuration, emit structured logs, handle application exceptions, and manage database sessions. |
+
+### Planned request flow
+
+```mermaid
+flowchart TD
+    UI[Chat UI] --> LB[Load balancer]
+    LB --> API[FastAPI replicas]
+    API --> Auth[Identity and access checks]
+    Auth --> Router[Message router]
+    Router --> Agent[Agent runtime]
+    Agent --> Model[Model provider]
+    Agent --> Tools[Sandboxed tools]
+    Agent --> DB[(Conversation state)]
+    API -.-> Obs[Telemetry]
+    Agent -.-> Obs
+    Tools -.-> Obs
+```
+
+The **load balancer** distributes HTTP requests across [FastAPI](https://fastapi.tiangolo.com/) replicas. The **message router** selects an authorised agent or workflow using the request and conversation context. Persisting state outside the API process allows a different replica to resume a conversation.
+
+A conversation ID identifies a thread. The API must verify the caller’s access before loading its history. Each tool must independently enforce permissions on the resources it reads or modifies.
+
+## Agent observability and monitoring
+
+The planned monitoring model covers **every agent**, including built-in agents, modified versions, and custom workflows. The harness will correlate each run with a trace ID and record the agent name and version so operators can compare behaviour across releases.
+
+| Signal | What to capture | Operational use |
+| --- | --- | --- |
+| Traces | Parent run, workflow steps, model calls, tool calls, retries, and durations | Identify which step delayed or failed a response. |
+| Metrics | Run volume, success rate, p95 latency, timeouts, and token usage by agent and model | Track performance and alert on sustained regressions. |
+| Structured logs | Trace ID, execution outcome, error category, and access decisions | Investigate a failed run without collecting conversation content. |
+
+For example, if research latency rises after a release, compare p95 latency by agent version. Follow a slow trace to distinguish model latency from repeated search timeouts. The default telemetry policy will exclude credentials, raw prompts, model responses, and tool payloads.
+
+## Deployment and isolation
+
+Albus will ship as a **self-hosted Docker distribution** for compatible virtual machines across cloud providers. The build will package the frontend, API, and agent runtime into versioned images. Operators will supply secrets and environment settings at deployment time and keep persistent data outside disposable containers.
+
+| Boundary | Planned controls |
+| --- | --- |
+| Host | Run services as non-root users, drop unnecessary Linux capabilities, and deny access to the Docker socket and host directories. |
+| Network | Expose only the application entry point. Keep internal services private and restrict outbound connections to approved destinations. |
+| Agent execution | Give tool runs isolated workspaces, scoped credentials, execution deadlines, and [CPU and memory limits](https://docs.docker.com/engine/containers/resource_constraints/). |
+| User data | Check conversation ownership and resource permissions before retrieving state or executing tools. |
+
+**Sandboxing is a release objective.** Standard [Linux containers](https://docs.docker.com/engine/security/) share the host kernel. Running untrusted code calls for a stronger isolation boundary, such as a dedicated sandbox runtime or microVM, and explicit tests for cross-user access, host access, and unauthorised network traffic.
+
+## Release targets
+
+| Release | Capacity target | Validation focus |
+| --- | --- | --- |
+| **v1** | **10 users** on one deployment | Exercise multi-user conversations, verify access boundaries, and establish baseline resource usage. |
+| **v2** | **100 daily active users** | Replay representative daily traffic and measure peak concurrency, queueing, latency, and error rates. |
+| **Subsequent releases** | Progressively larger workloads | Set the next target from measured bottlenecks, model-provider quotas, and infrastructure costs. |
+
+Daily active users count distinct users who interact with Albus during a day. Neither target specifies simultaneous sessions or concurrent agent runs. Published benchmarks should include the instance type, model, request mix, peak concurrency, p95 latency, and error rate so operators can reproduce the results.
+
+## Reuse the Python packages
+
+To use the backend components independently, run the following from the repository root with your consuming project's Python 3.13+ virtual environment activated and `uv` available.
 
 ```bash
-uv pip show albus
+uv pip install -e ./backend/packages/albus-shared -e ./backend/packages/albus-harness
+uv pip show albus-shared albus-harness
 ```
 
-You can also verify that Python can locate the installed package:
+[Editable installs](https://docs.astral.sh/uv/pip/packages/#editable-packages) let you work on the local packages alongside your application. If you only need configuration, logging, exceptions, or database utilities, install `albus-shared` on its own.
 
-```bash
-uv run python -c "import albus; print('Albus installed successfully.')"
-```
+## Documentation
 
-**Note:** The import statement assumes the package exposes `albus` as its Python import namespace.
+- [Project vision](.docs/project-vision.md) describes the goals and boundaries of Albus.
+- [Development roadmap](.docs/development-roadmap.md) tracks milestones and planned features.
+- [Technical blueprint](.docs/albus-blueprint.pdf) covers the architecture and implementation approach.
+- [Executive summary](.docs/albus-executive-summary.pdf) provides a short project overview.
 
-### 6. Integrate Albus into Other Projects
+## Contributing
 
-Once installed, Albus can be used as a shared backend dependency across compatible Python projects.
+Bug reports, documentation fixes, new tools, and agent integrations are welcome. For a bug, include the command or prompt that triggered it, the expected result, and sanitised logs. For a new agent, include a sample task, required permissions, expected telemetry, and tests for tool failures and denied access.
 
-For local development, install it directly from its repository:
+## License
 
-```bash
-uv pip install -e /path/to/albus
-```
-
-Alternatively, add Albus as a Git dependency in another project's `pyproject.toml`:
-
-```toml
-[project]
-dependencies = [
-    "albus @ git+https://github.com/tsen09/albus-intelligent-framework.git"
-]
-```
-
-This allows consuming applications to reuse Albus's backend infrastructure without duplicating its implementation.
-
-### 7. Uninstall Albus
-
-To remove Albus's local Python environment and generated build/cache artifacts:
-
-```bash
-./albus.sh --remove
-```
-
-Alternatively:
-
-```bash
-./albus.sh -r
-```
-
-Albus will ask for confirmation before proceeding. Enter `y` to confirm or `n` to cancel.
-
-To skip the confirmation prompt:
-
-```bash
-./albus.sh --remove --yes
-```
-
-**Note:** Uninstallation preserves your source code, Git history, documentation, environment configuration, and shared system dependencies. It does not uninstall Python, `uv`, or any system-wide database installations.
-
-### CLI Reference
-
-| Command | Description |
-|---|---|
-| `./albus.sh setup` | Set up the project environment |
-| `./albus.sh -s` | Set up the project environment (shorthand) |
-| `./albus.sh run` | Run the configured development application, if applicable |
-| `./albus.sh --remove` | Uninstall Albus's local environment and generated artifacts |
-| `./albus.sh -r` | Uninstall Albus (shorthand) |
-| `./albus.sh --remove --yes` | Uninstall Albus without confirmation |
-| `./albus.sh --version` | Display the project version |
-| `./albus.sh --help` | Display available commands |
-
----
-
-## Acknowledgements
-
-Albus builds upon the work and contributions of the open-source community.
-
-- [fastapi-langgraph-agent-production-ready-template](https://github.com/wassim249/fastapi-langgraph-agent-production-ready-template) by [wassim249](https://github.com/wassim249) — The original project from which Albus was forked, providing an initial foundation for development.
-- [FastAPI](https://github.com/fastapi/fastapi) — An excellent Python framework for building modern, high-performance APIs.
-
-We gratefully acknowledge the developers, maintainers, and contributors of these projects and the broader open-source ecosystem that makes Albus possible.
-
-## Author
-
-Albus is created and maintained by [Tanmoy Sen](https://github.com/tsen09).
-
-This project is an exploration of reusable backend infrastructure, intelligent assistant architectures, model integrations, and the engineering foundations required to build scalable, maintainable AI-powered applications.
-
-If you find the project interesting, consider starring the repository, sharing your feedback, or contributing ideas and improvements.
-
-Built with a vision to establish a shared foundation for the next generation of intelligent assistants.
-
-[GitHub: @tsen09](https://github.com/tsen09)
-
----
-
-## 📄 License
-
-Albus is distributed under the [MIT License](LICENSE).
-
----
+Created and maintained by [Tanmoy Sen](https://github.com/tsen09). Albus is distributed under the [MIT License](LICENSE).
