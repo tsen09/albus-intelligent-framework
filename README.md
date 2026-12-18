@@ -27,7 +27,7 @@
 
 ---
 
-Albus combines a **React chat interface**, a **Python backend**, and **reusable agents built with LangChain and LangGraph**. Use it to explore the codebase, research technical decisions, and turn requirements into an application plan.
+Albus combines a **React interface**, a **Python backend**, and **reusable agents built with LangChain and LangGraph**. Use it to explore the codebase, research technical decisions, and turn requirements into an application plan.
 
 Fork the full application to build your own assistant, or [install the Python packages](#reuse-the-python-packages) in an existing project. You can change an agent’s instructions, tools, model, and workflow while keeping the conversation UI, configuration, logging, and database access in place.
 

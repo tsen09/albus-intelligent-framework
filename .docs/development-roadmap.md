@@ -1,23 +1,34 @@
-# Albus Development Roadmap (`v0.1.0` → `v1.0.0` MVP)
+# Albus | Development roadmap
 
-**Vision:** Establish Albus as the go-to reusable backend infrastructure framework for building intelligent assistants.
+[Overview](../README.md) · [Project vision](project-vision.md) · [Executive summary](albus-executive-summary.pdf)
 
-**MVP Goal:** Deliver a modular, installable, production-oriented Python backend framework that can be integrated into multiple independent intelligent assistant projects without duplicating foundational infrastructure.
+**Release objective** — Deliver an open-source, full-stack AI harness that teams can run, fork or extend. The application combines a React interface, reusable LangChain and LangGraph agents, a Python backend and shared services. Teams can also install the Python packages independently.
 
-**Target Validation Scale:** A reference deployment supporting 10–15 concurrent users across multiple assistant instances, with concurrent streaming and background workloads.
+## Release plan
 
-**Core Stack:** Python 3.13+, FastAPI, Pydantic, SQLAlchemy, `uv`, PostgreSQL (reference database), LangGraph (optional integration), Docker (optional integration).
+| Milestone | Outcome | Evidence |
+| --- | --- | --- |
+| v0.1–v0.3 | Project scope, developer tooling and shared packages | Reproducible setup, configuration and logging tests |
+| v0.4–v0.6 | Persistence, access control and model routing | Isolation, transaction and provider failure tests |
+| v0.7–v0.9 | Built-in agents, FastAPI, sandboxing and monitoring | Traced workflows with access checks, cancellation and cleanup |
+| v0.10 | Integrated React application | End-to-end user journeys and independent package examples |
+| [v1](#version-1) | **10 users on one deployment** | Pilot results, isolation tests and a repeatable Docker deployment |
+| [v2](#version-2) | **100 daily active users** | Daily traffic replay, measured peak concurrency and operational review |
 
-**Architecture Principle:** Core infrastructure should remain application-independent. Database providers, model providers, agent runtimes, authentication mechanisms, sandboxing, and observability integrations should be modular and configurable rather than mandatory dependencies.
+The targets describe adoption. Neither specifies concurrent sessions. Measure simultaneous requests and agent runs separately.
+
+Checked items record completed work from the project checklist. Open items represent implementation or validation still to track. Milestones group related work and can overlap. Release criteria describe what must be demonstrated before closing a milestone.
+
+[Shared packages](#shared-packages) · [Agent runtime](#agent-runtime) · [Sandboxing](#sandboxing) · [Monitoring](#monitoring) · [React interface](#react-interface)
 
 ---
 
-## `v0.1.0` — Project Definition & Documentation (Completed)
+## `v0.1.0` — Project Definition & Documentation
 
-*Goal: Establish the identity, vision, scope, and foundational structure of Albus.*
+*Goal — Establish the identity, vision, scope, and foundational structure of Albus.*
 
 - [x] Define framework vision, core principles, and architectural boundaries.
-- [x] Establish Albus as reusable backend infrastructure for intelligent assistants.
+- [x] Define the reusable Python backend as the initial foundation for Albus.
 - [x] Author initial `README.md` with project overview, features, roadmap, setup instructions, and acknowledgements.
 - [ ] Establish repository structure and initial configuration templates.
 - [x] Add project license and foundational documentation.
@@ -25,25 +36,28 @@
 
 ---
 
-## `v0.2.0` — Environment Automation & CLI Tooling (Completed)
+## `v0.2.0` — Environment Automation & CLI Tooling
 
-*Goal: Establish a consistent, reproducible development environment and simplify project lifecycle management.*
+*Goal — Establish a consistent, reproducible development environment and simplify project lifecycle management.*
 
 - [x] Implement `./albus.sh` lifecycle script with `setup`, `run`, `--remove`, `--version`, and `--help` commands.
 - [x] Automate `uv` installation when unavailable.
 - [x] Automate Python 3.13+ installation/resolution and virtual environment creation.
 - [x] Install project dependencies using `uv`.
-- [x] Support editable package installation (`uv pip install -e .`).
+- [x] Support editable installation for local Python development.
 - [x] Implement environment selection through `.env` (`ENV`).
-- [x] Load environment-specific TOML configuration from `backend/config/`.
+- [x] Load environment-specific TOML configuration from the backend configuration directory.
 - [x] Implement environment cleanup while preserving source code, configuration, and system dependencies.
-- [ ] Add developer quality gates to `./albus.sh`:
+- [ ] Verify setup for `backend/packages/albus-shared`, `backend/packages/albus-harness` and the React frontend.
+- [ ] Test `ENV` selection against `backend/config/global/<environment>.toml`.
+- [ ] Add developer quality gates to `./albus.sh`.
   - [ ] `lint` — Ruff linting and formatting checks.
   - [ ] `typecheck` — Static type checking using mypy or an equivalent tool.
   - [ ] `test` — Run the test suite using pytest.
   - [ ] `check` — Execute all quality gates collectively.
 
-**Release Criteria:**
+**Release criteria**
+
 - A fresh clone can be set up without manually installing Python or `uv`.
 - CLI commands behave consistently across supported environments.
 - Environment configuration is loaded predictably.
@@ -52,9 +66,11 @@
 
 ---
 
-## `v0.3.0` — Core Framework, Configuration & Shared Utilities
+<a id="shared-packages"></a>
 
-*Goal: Establish the foundational framework layer used by every Albus component and consuming application.*
+## `v0.3.0` — Shared packages, configuration and utilities
+
+*Goal — Establish the foundational framework layer used by every Albus component and consuming application.*
 
 ### Package Architecture
 
@@ -128,7 +144,7 @@
 - [ ] Add pre-commit hooks.
 - [ ] Add GitHub Actions CI for linting, typing, and testing.
 
-**Release Criteria:**
+**Release criteria**
 
 - Core modules can be imported independently.
 - Configuration validation works across environments.
@@ -141,7 +157,13 @@
 
 ## `v0.4.0` — Database Infrastructure & Persistence Layer
 
-*Goal: Provide reusable database infrastructure that can be integrated into different assistant projects without imposing application-specific data models.*
+*Goal — Provide reusable database infrastructure that can be integrated into different assistant projects without imposing application-specific data models.*
+
+### Application persistence
+
+- [ ] Store conversations, messages, run state and artifact metadata with explicit ownership.
+- [ ] Verify that a second worker can resume a permitted workflow from persisted state.
+- [ ] Test deletion and retention rules for conversations, checkpoints and associated files.
 
 ### Database Abstractions
 
@@ -207,7 +229,7 @@
 - [ ] Keep checkpointing separate from the core database module.
 - [ ] Support checkpoint configuration and lifecycle management.
 
-**Release Criteria:**
+**Release criteria**
 
 - Database infrastructure can be initialized through configuration.
 - Database sessions can be integrated into FastAPI applications.
@@ -221,7 +243,7 @@
 
 ## `v0.5.0` — Authentication, Authorization & Security Infrastructure
 
-*Goal: Provide reusable security infrastructure for intelligent assistant applications while allowing consuming projects to define their own security policies.*
+*Goal — Provide reusable security infrastructure for intelligent assistant applications while allowing consuming projects to define their own security policies.*
 
 ### Authentication Infrastructure
 
@@ -283,7 +305,7 @@
 - [ ] Test rate-limiting behaviour.
 - [ ] Review sensitive data exposure.
 
-**Release Criteria:**
+**Release criteria**
 
 - Authentication mechanisms are configurable and extensible.
 - Authorization can be integrated without hard-coded application roles.
@@ -293,9 +315,9 @@
 
 ---
 
-## `v0.6.0` — Model Encapsulators, Provider Integrations & Routing
+## `v0.6.0` — Model adapters, provider integrations and routing
 
-*Goal: Provide a unified abstraction for model integrations, configuration, routing, and resilience across local and cloud inference providers.*
+*Goal — Provide a unified abstraction for model integrations, configuration, routing, and resilience across local and cloud inference providers.*
 
 ### Model Interface
 
@@ -366,7 +388,7 @@
 - [ ] Support cost estimation where provider pricing is available.
 - [ ] Provide usage metadata for observability integrations.
 
-**Release Criteria:**
+**Release criteria**
 
 - Models can be instantiated through configuration or framework interfaces.
 - Providers can be swapped without rewriting application-level integration logic.
@@ -376,9 +398,11 @@
 
 ---
 
+<a id="agent-runtime"></a>
+
 ## `v0.7.0` — Agent Runtime, Application Factory & Streaming
 
-*Goal: Provide reusable runtime infrastructure for integrating intelligent assistant workflows into FastAPI applications.*
+*Goal — Provide reusable runtime infrastructure for integrating intelligent assistant workflows into FastAPI applications.*
 
 ### FastAPI Application Factory
 
@@ -393,10 +417,20 @@
 - [ ] Support configurable OpenAPI documentation.
 - [ ] Allow consuming applications to extend or override framework defaults.
 
+### Built-in agents and message routing
+
+- [ ] Validate the Albus agent against questions about configuration, setup and extension points.
+- [ ] Test the research agent on a comparison task with conflicting evidence and unavailable sources.
+- [ ] Verify that the application planning agent produces dependencies, milestones and testable acceptance criteria.
+- [ ] Route a message using the selected agent, user permissions and conversation context. Request clarification for ambiguous intent.
+- [ ] Reject unauthorised requests before loading thread history or invoking a tool.
+- [ ] Document how to copy and adapt an agent’s instructions, tools and model without changing the original.
+- [ ] Require a version, permission list, evaluation cases and telemetry for every catalogue entry.
+
 ### Agent Integration
 
 - [ ] Establish agent runtime abstractions.
-- [ ] Implement optional LangGraph integration.
+- [ ] Integrate LangChain models and tools with LangGraph workflows in `albus-harness`.
 - [ ] Support custom graph registration.
 - [ ] Implement an agent registry.
 - [ ] Implement configurable agent factories.
@@ -404,7 +438,7 @@
 - [ ] Support runtime configuration and metadata.
 - [ ] Support custom state schemas.
 - [ ] Support configurable tools and dependencies.
-- [ ] Avoid making LangGraph mandatory for the core framework.
+- [ ] Verify that `albus-shared` installs without LangGraph or the frontend.
 
 ### Streaming Infrastructure
 
@@ -447,7 +481,7 @@
 - [ ] Evaluate optional queue integrations such as ARQ.
 - [ ] Avoid relying on FastAPI `BackgroundTasks` for workloads requiring durable execution.
 
-**Release Criteria:**
+**Release criteria**
 
 - A consuming application can create a FastAPI application using Albus.
 - Applications can register their own agents or workflows.
@@ -458,9 +492,11 @@
 
 ---
 
+<a id="sandboxing"></a>
+
 ## `v0.8.0` — Sandboxed Execution & Tool Infrastructure
 
-*Goal: Provide optional, isolated execution infrastructure for intelligent assistants requiring code execution or external tools.*
+*Goal — Isolate tool execution from the host, application services and other users.*
 
 ### Tool Framework
 
@@ -476,7 +512,8 @@
 
 ### Sandbox Infrastructure
 
-- [ ] Implement an optional Docker-based sandbox provider.
+- [ ] Implement a Docker-based execution environment with a documented threat model.
+- [ ] Require a validated isolation boundary for untrusted code and disable that execution mode when the boundary is unavailable.
 - [ ] Support ephemeral execution containers.
 - [ ] Support configurable container images.
 - [ ] Support execution timeout enforcement.
@@ -523,9 +560,9 @@
 - [ ] Test cleanup after failures.
 - [ ] Document sandbox limitations and threat model.
 
-**Release Criteria:**
+**Release criteria**
 
-- Sandbox functionality is optional and isolated from core dependencies.
+- Tool execution in the application enforces isolation. Shared package consumers can omit execution dependencies.
 - Execution environments are ephemeral and appropriately restricted.
 - Resource limits are enforced.
 - Workspaces cannot access unrelated application data.
@@ -533,9 +570,20 @@
 
 ---
 
+<a id="monitoring"></a>
+
 ## `v0.9.0` — Observability, Diagnostics & Operational Infrastructure
 
-*Goal: Provide visibility into backend health, model operations, agent execution, and infrastructure behaviour.*
+*Goal — Provide visibility into backend health, model operations, agent execution, and infrastructure behaviour.*
+
+### Monitoring coverage
+
+- [ ] Instrument the harness so built-in, modified and custom agents all produce run traces, structured logs and metrics.
+- [ ] Correlate agent version, run ID and trace ID across routing, model calls, tool calls and background jobs.
+- [ ] Exclude credentials, prompts, responses and tool payloads by default. Test redaction on failure paths.
+- [ ] Build dashboards by agent and version for task completion, p95 latency, token usage and estimated cost per successful task.
+- [ ] Define alert thresholds from pilot baselines. Simulate a timeout and verify that an operator can identify the failing step.
+- [ ] Test exporter failures and report dropped telemetry without exposing sensitive data.
 
 ### Logging & Context
 
@@ -590,39 +638,33 @@
 - [ ] Support tenant-aware usage reporting.
 - [ ] Keep audit storage implementation configurable.
 
-**Release Criteria:**
+**Release criteria**
 
 - Logs, metrics, and traces can be correlated.
 - Operational health can be evaluated through standard endpoints.
-- Observability integrations are optional.
+- All registered agents emit the required signals. Operators can replace the telemetry exporter.
 - Diagnostics do not leak sensitive information.
 - Core infrastructure exposes enough information to troubleshoot failures.
 
 ---
 
-## `v0.10.0` — Reference Application & Integration Examples
+<a id="react-interface"></a>
 
-*Goal: Demonstrate Albus capabilities through a reference implementation without making frontend or application-specific components part of the core framework.*
+## `v0.10.0` — Full-stack integration and React interface
 
-### Reference Backend Application
+*Goal — Validate the application as an end-to-end product and the Python packages as independently reusable components.*
 
-- [ ] Create a minimal intelligent assistant reference application.
-- [ ] Demonstrate Albus application factory usage.
-- [ ] Demonstrate configuration loading.
-- [ ] Demonstrate database integration.
-- [ ] Demonstrate authentication and authorization.
-- [ ] Demonstrate model integration.
-- [ ] Demonstrate agent registration.
-- [ ] Demonstrate streaming responses.
-- [ ] Demonstrate logging and observability.
-- [ ] Demonstrate optional tool integration.
+### Application integration
 
-### Reference Frontend
+- [ ] Connect the React and TypeScript application built with Vite to documented FastAPI endpoints.
+- [ ] Exercise all three built-in agents from sign-in through completion and trace inspection.
+- [ ] Verify conversation recovery after a worker restart and permission checks on every resumed run.
+- [ ] Test a modified research agent with a restricted data source and two accounts with different access rights.
 
-- [ ] Create a separate React + TypeScript reference client.
-- [ ] Use Vite.
-- [ ] Use React.
-- [ ] Use TypeScript.
+### React interface
+
+- [ ] Support research comparisons, application plans and generated files alongside chat.
+- [ ] Test keyboard navigation, focus management and loading, empty and failure states.
 - [ ] Use Tailwind CSS.
 - [ ] Evaluate shadcn/ui.
 - [ ] Implement authentication UI.
@@ -647,19 +689,21 @@
 - [ ] Demonstrate installing Albus as a Git dependency.
 - [ ] Demonstrate installing Albus as a local editable dependency.
 
-**Release Criteria:**
+**Release criteria**
 
-- Reference projects consume Albus as an installed dependency.
+- A user can move from a research question to a reviewed application plan in the React interface.
 - Examples do not depend on copying framework source code.
 - Frontend communicates through documented backend interfaces.
 - Examples demonstrate common integration scenarios.
-- Reference clients remain independently maintainable.
+- External projects can install the Python packages without building the React interface.
 
 ---
 
-## `v1.0.0` — MVP Release & Framework Stabilisation
+<a id="version-1"></a>
 
-*Goal: Stabilise the public API, validate core functionality, document integrations, and establish Albus as a reusable backend framework for downstream assistant projects.*
+## `v1.0.0` — Multi-user release for 10 users
+
+*Goal — Ship a self-hosted application for 10 users on one deployment and validate independent package reuse.*
 
 ### Public API Stabilisation
 
@@ -694,7 +738,7 @@
 - [ ] Add authentication and authorization tests.
 - [ ] Add streaming tests.
 - [ ] Add model routing and fallback tests.
-- [ ] Add optional sandbox security tests.
+- [ ] Test sandbox isolation, resource limits and failure cleanup.
 - [ ] Add configuration validation tests.
 - [ ] Add package installation tests.
 - [ ] Test clean installation in isolated environments.
@@ -708,7 +752,8 @@
 - [ ] Test streaming workloads.
 - [ ] Test background tasks.
 - [ ] Test resource cleanup under load.
-- [ ] Simulate 10–15 concurrent users in the reference deployment.
+- [ ] Run a pilot with 10 distinct users on one deployment. Verify ownership of conversations, files and approvals.
+- [ ] Vary simultaneous sessions independently. Record peak active runs, request mix, instance size, model, p95 latency, error rates and cost per completed task.
 - [ ] Identify and document performance bottlenecks.
 - [ ] Validate graceful behaviour under provider and database failures.
 
@@ -726,10 +771,13 @@
 - [ ] Document deployment recommendations.
 - [ ] Document supported Python versions and dependencies.
 
-### Deployment Blueprint
+### Docker distribution and cloud deployment
 
-- [ ] Create a reference Docker deployment.
-- [ ] Provide Docker Compose for the reference application.
+- [ ] Automate builds of versioned images for the frontend, API and agent runtime.
+- [ ] Provide a Docker Compose deployment for a compatible cloud VM and document CPU, memory, storage and runtime prerequisites.
+- [ ] Keep state outside replaceable containers. Test backup, restore, upgrade and rollback on a clean instance.
+- [ ] Run services without root privileges, restrict host mounts and expose only the application entry point.
+- [ ] Scope tool credentials and network access per task. Verify that denied access leaves no readable artifacts.
 - [ ] Include PostgreSQL as an optional reference service.
 - [ ] Provide production configuration examples.
 - [ ] Document reverse proxy and TLS configuration.
@@ -756,19 +804,47 @@
 - [ ] Package builds and installs successfully.
 - [ ] Documentation is complete for MVP capabilities.
 - [ ] Security-sensitive integrations have been reviewed.
-- [ ] Reference application successfully consumes Albus as a dependency.
+- [ ] The deployed application passes all pilot journeys and the external package example works independently.
 - [ ] Release notes and migration guidance are prepared.
 - [ ] `v1.0.0` is tagged and published.
 
-**Release Criteria:**
+**Release criteria**
 
-Albus `v1.0.0` should provide a stable, documented, installable, and extensible backend foundation that allows developers to build intelligent assistants without repeatedly implementing common backend infrastructure.
+The release report records the 10-user pilot, measured concurrency, recovery tests and known limitations. Each built-in agent and at least one customised agent can be monitored end to end. The deployment guide reproduces the tested environment on a clean VM.
 
 ---
 
-## Post-MVP — Future Development
+<a id="version-2"></a>
 
-Capabilities that may evolve beyond the initial `v1.0.0` release:
+## `v2.0.0` — 100 daily active users
+
+**Target** — Support 100 distinct users who interact with Albus during a day. Count each user once across sessions and devices. Report test traffic separately from observed adoption.
+
+### Workload and scaling
+
+- [ ] Use v1 measurements to define the mix of chat, research, planning, file operations and background work.
+- [ ] Agree on acceptable latency, error rate, recovery time and cost per successful task before testing.
+- [ ] Replay a full day of activity for 100 distinct test users. Include bursts, long-running tools and provider throttling.
+- [ ] Measure simultaneous sessions and runs, queue delay, time to first response, p95 completion time, database pool saturation and provider quotas.
+- [ ] Load balance requests across FastAPI replicas. Verify that a worker restart preserves authorised state and prevents duplicate tool actions.
+- [ ] Test overload handling, cancellation and per-user limits so a single workload cannot exhaust shared capacity.
+
+### Agent catalogue and operations
+
+- [ ] Select new built-in agents from recurring user needs and publish usage examples and customisation guides.
+- [ ] Compare each new or modified agent against a versioned evaluation set. Verify permissions, monitoring and rollback before release.
+- [ ] Run recovery exercises covering provider downtime, unavailable storage and failed tool execution.
+- [ ] Repeat the deployment on another compatible cloud environment and publish the tested configurations.
+
+**Release criteria**
+
+Publish the workload, infrastructure, thresholds and results. Demonstrate that the 100-user daily workload meets the agreed thresholds and that access checks and monitoring hold during failures. Record any limits on simultaneous runs separately.
+
+---
+
+## Beyond v2
+
+Set the next capacity target from observed usage, bottlenecks, provider quotas and operating cost. Evaluate the following options as demand emerges.
 
 - [ ] Additional database providers and persistence backends.
 - [ ] Additional model providers and multimodal model integrations.
@@ -789,19 +865,6 @@ Capabilities that may evolve beyond the initial `v1.0.0` release:
 
 ---
 
-## Development Philosophy
+## Release review
 
-Albus should evolve as a **shared infrastructure framework**, not as a monolithic assistant application.
-
-Each capability should be designed with the following considerations:
-
-- Core functionality should remain lightweight and reusable.
-- Optional integrations should not introduce mandatory dependencies.
-- Application-specific business logic should remain in consuming projects.
-- Public interfaces should be documented and stable.
-- Components should be independently testable.
-- Security should be considered from the beginning, especially around authentication, execution, and isolation.
-- Framework capabilities should be driven by reusable requirements rather than a single application's needs.
-- New features should improve the experience of integrating Albus into other intelligent assistant projects.
-
-**The ultimate objective is to make Albus the common backend foundation developers reach for when building a new intelligent assistant — providing the infrastructure, integrations, and operational building blocks so they can focus on the intelligence and capabilities of their applications.**
+For each release, publish the supported installation paths, migration steps, test evidence and known limitations. Compare task success, engineering effort and operating costs with the previous release. Use these findings to prioritise new agents, improvements to existing workflows and infrastructure changes.
