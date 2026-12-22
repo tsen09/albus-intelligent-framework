@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, MessageCircle, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MessageCircle, X } from "lucide-react";
 
 import { Thread } from "@/components/assistant-ui/thread";
 import { AlbusLogo } from "@/components/branding/albus-logo";
@@ -24,9 +24,14 @@ function Landing() {
               GitHub <ArrowUpRight size={16} aria-hidden />
             </a>
             {loginUrl ? (
-              <a className="login" href={loginUrl}>Login</a>
+              <a className="login" href={loginUrl}>
+                Login
+              </a>
             ) : (
-              <button className="login" onClick={() => dialog.current?.showModal()}>
+              <button
+                className="login"
+                onClick={() => dialog.current?.showModal()}
+              >
                 Login
               </button>
             )}
@@ -36,15 +41,17 @@ function Landing() {
       <main className="shell">
         <div className="intro">
           <p className="eyebrow">Open-source AI harness</p>
-          <h1>Build your own <span>AI assistant.</span></h1>
+          <h1>
+            Build your own <span>AI assistant.</span>
+          </h1>
           <p className="summary">
-            Albus brings a React chat interface, a Python backend, and reusable agents
-            together in one full-stack, multi-user app.
+            Albus brings a React chat interface, a Python backend, and reusable
+            agents together in one full-stack, multi-user app.
           </p>
           <p className="detail">
             Explore the codebase, compare technical options, and turn
-            requirements into a release plan. Fork the app or bring Albus
-            agents into your own Python project.
+            requirements into a release plan. Fork the app or bring Albus agents
+            into your own Python project.
           </p>
           <a className="start" href={repository + "#quick-start"}>
             Get started <ArrowRight size={18} aria-hidden />
@@ -57,11 +64,15 @@ function Landing() {
       </a>
       <dialog ref={dialog} aria-labelledby="login-title">
         <form method="dialog">
-          <button aria-label="Close"><X size={20} /></button>
+          <button aria-label="Close">
+            <X size={20} />
+          </button>
         </form>
         <h2 id="login-title">Login unavailable</h2>
         <p>Sign-in hasn’t been configured for this Albus installation.</p>
-        <a href="#chat">Open chat <ArrowRight size={16} aria-hidden /></a>
+        <a href="#chat">
+          Open chat <ArrowRight size={16} aria-hidden />
+        </a>
       </dialog>
     </div>
   );
@@ -76,26 +87,7 @@ export default function App() {
   }, []);
   return (
     <AlbusRuntimeProvider>
-      {section === "chat" ? (
-        <div className="flex h-dvh flex-col bg-[#090e15] text-zinc-100">
-          <header className="flex h-16 shrink-0 items-center justify-between border-b border-zinc-800 px-5">
-            <a
-              href="#overview"
-              className="flex items-center gap-3"
-              aria-label="Back to Albus overview"
-            >
-              <ArrowLeft size={18} />
-              <AlbusLogo variant="banner" className="h-9 w-auto" />
-            </a>
-            <span className="text-xs text-[#87d7ff]">Albus Chat</span>
-          </header>
-          <main className="min-h-0 flex-1">
-            <Thread />
-          </main>
-        </div>
-      ) : (
-        <Landing />
-      )}
+      {section === "chat" ? <Thread /> : <Landing />}
     </AlbusRuntimeProvider>
   );
 }

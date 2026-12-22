@@ -3,11 +3,21 @@ import type { ReactNode } from "react";
 import {
   AssistantRuntimeProvider,
   useLocalRuntime,
+  WebSpeechDictationAdapter,
+  WebSpeechSynthesisAdapter,
   type ChatModelAdapter,
 } from "@assistant-ui/react";
 
 import { sendChatMessage, streamChatMessage } from "@/services/chat-service";
 import type { ChatMessage } from "@/types/chat";
+
+const adapters = {
+  dictation: WebSpeechDictationAdapter.isSupported()
+    ? new WebSpeechDictationAdapter({ language: navigator.language })
+    : undefined,
+  speech:
+    "speechSynthesis" in window ? new WebSpeechSynthesisAdapter() : undefined,
+};
 
 const streaming = import.meta.env.VITE_CHAT_STREAMING !== "false";
 
@@ -19,11 +29,13 @@ const albusModelAdapter: ChatModelAdapter = {
     for (const message of [...messages].reverse()) {
       if (message.role === "system") continue;
       const content = message.content
-        .map(part => part.type === "text" ? part.text : "")
+        .map((part) => (part.type === "text" ? part.text : ""))
         .join("");
       if (!content.trim() && message.role === "assistant") continue;
       if (!content.trim() || content.includes("\0")) {
-        throw new Error("Albus requires nonblank text without null characters.");
+        throw new Error(
+          "Albus requires nonblank text without null characters.",
+        );
       }
       const size = Array.from(content).length;
       if (size > 32000 && history.length === 0) {
@@ -34,7 +46,8 @@ const albusModelAdapter: ChatModelAdapter = {
       total += size;
       if (history.length === 50) break;
     }
-    if (history.at(-1)?.role !== "user") throw new Error("Enter a user message.");
+    if (history.at(-1)?.role !== "user")
+      throw new Error("Enter a user message.");
 
     const request = { messages: history };
     if (!streaming) {
@@ -57,10 +70,8 @@ interface AlbusRuntimeProviderProps {
   children: ReactNode;
 }
 
-export function AlbusRuntimeProvider({
-  children,
-}: AlbusRuntimeProviderProps) {
-  const runtime = useLocalRuntime(albusModelAdapter);
+export function AlbusRuntimeProvider({ children }: AlbusRuntimeProviderProps) {
+  const runtime = useLocalRuntime(albusModelAdapter, { adapters });
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>

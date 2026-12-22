@@ -1,0 +1,257 @@
+.albus-chat {
+  --obsidian: #444444;
+  --platinum: #eeeeee;
+  --electric: #5fafff;
+  --slate: #8a8a8a;
+  --bright: #87d7ff;
+  --red: #d75f5f;
+  --green: #87d787;
+  --amber: #ffd75f;
+  --canvas: #181818;
+  --panel: #292929;
+  --chat-muted: color-mix(in srgb, var(--slate), var(--platinum) 38%);
+  --column: min(100%, 48rem);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--canvas);
+  color: var(--platinum);
+  color-scheme: dark;
+  scrollbar-color: var(--obsidian) transparent;
+}
+.albus-chat header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px clamp(16px, 2vw, 32px);
+  min-height: 66px;
+}
+.albus-chat :where(button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 100px;
+  cursor: pointer;
+  color: var(--chat-muted);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.albus-chat button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.albus-chat button:hover:enabled {
+  background: var(--obsidian);
+  color: var(--platinum);
+}
+.albus-chat :is(button, a):focus-visible {
+  outline: 2px solid var(--electric);
+  outline-offset: 2px;
+}
+.albus-chat header button,
+.chat-edit button {
+  gap: 9px;
+  padding: 9px 15px;
+  font-size: 14px;
+  color: var(--platinum);
+}
+.albus-chat header button {
+  border: 1px solid var(--obsidian);
+}
+.albus-chat header svg,
+.albus-chat .waiting {
+  color: var(--electric);
+}
+.albus-chat .welcome {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: auto;
+  padding: 24px 18px 16dvh;
+}
+.albus-chat .welcome img {
+  margin-top: auto;
+}
+.albus-chat h1 {
+  margin: 18px 0 28px;
+  text-align: center;
+  font-size: clamp(23px, 4vw, 32px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+.chat-composer,
+.chat-edit {
+  background: var(--panel);
+  border-radius: 29px;
+  border: 1px solid var(--obsidian);
+  width: var(--column);
+  padding: 9px;
+  box-shadow: 0 4px 16px #0002;
+}
+.welcome .chat-composer {
+  margin-bottom: auto;
+}
+.chat-composer:focus-within,
+.chat-edit:focus-within {
+  border-color: color-mix(in srgb, var(--electric) 55%, var(--obsidian));
+}
+.chat-composer .entry {
+  display: flex;
+  align-items: end;
+  gap: 5px;
+}
+.albus-chat textarea {
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  line-height: 24px;
+  padding: 7px 2px;
+  resize: none;
+  max-height: min(13rem, 32dvh);
+  outline: none;
+  color: inherit;
+  caret-color: var(--electric);
+}
+.albus-chat textarea::placeholder {
+  color: var(--chat-muted);
+}
+.chat-composer button,
+.thread-footer > button {
+  height: 38px;
+  width: 38px;
+  flex-shrink: 0;
+}
+.albus-chat .primary {
+  background: var(--electric);
+  color: var(--canvas);
+}
+.albus-chat .primary:hover:enabled {
+  background: var(--bright);
+  color: var(--canvas);
+}
+.albus-chat .conversation {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px 18px 0;
+  gap: 26px;
+}
+.albus-chat .turn,
+.thread-footer,
+.chat-edit {
+  width: var(--column);
+  margin-inline: auto;
+  flex: none;
+  overflow-wrap: anywhere;
+}
+.albus-chat .user-turn {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+}
+.albus-chat .bubble {
+  max-width: 82%;
+  white-space: pre-wrap;
+  background: #323232;
+  border-radius: 23px;
+  padding: 11px 19px;
+  line-height: 1.55;
+}
+.albus-chat .answer {
+  line-height: 1.75;
+}
+.albus-chat .answer a {
+  color: var(--bright);
+  text-decoration: underline;
+}
+.albus-chat .answer pre {
+  overflow-x: auto;
+}
+.albus-chat [role="alert"] {
+  border-left: 3px solid var(--red);
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.chat-composer [role="alert"] {
+  margin: 6px 12px;
+  border-color: var(--amber);
+}
+.message-tools,
+.message-tools > div {
+  display: flex;
+  align-items: center;
+  color: var(--chat-muted);
+  font-size: 13px;
+}
+.message-tools {
+  margin: 6px -6px 0;
+  gap: 6px;
+}
+.message-tools button {
+  width: 33px;
+  height: 33px;
+}
+.message-tools button:disabled {
+  display: none;
+}
+.message-tools svg {
+  width: 16px;
+  height: 16px;
+}
+.message-tools .copied {
+  color: var(--green);
+}
+.chat-edit textarea {
+  width: 100%;
+  padding: 10px;
+}
+.chat-edit > div {
+  display: flex;
+  justify-content: end;
+  gap: 8px;
+}
+.thread-footer {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  background: var(--canvas);
+  padding: 8px 0 max(10px, env(safe-area-inset-bottom));
+}
+.thread-footer > button {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -42px;
+  border: 1px solid var(--obsidian);
+  background: var(--panel);
+}
+.thread-footer > button:disabled {
+  display: none;
+}
+.thread-footer > p {
+  text-align: center;
+  color: var(--chat-muted);
+  margin-top: 9px;
+  font-size: 12px;
+}
+@media (max-width: 540px) {
+  .albus-chat .conversation {
+    padding: 16px 12px 0;
+    gap: 18px;
+  }
+  .albus-chat .welcome {
+    padding-inline: 12px;
+  }
+  .chat-composer .entry {
+    gap: 1px;
+  }
+  .message-tools button {
+    width: 36px;
+    height: 36px;
+  }
+}

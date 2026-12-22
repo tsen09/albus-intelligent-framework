@@ -77,3 +77,11 @@ export default defineConfig([
 ## Landing page login
 
 Set `VITE_LOGIN_URL` in `frontend/.env.local` to the sign-in URL provided by your authentication service. Restart Vite or rebuild after changes. Without a URL, Login displays an availability notice. This public setting controls navigation only.
+
+## Albus chat
+
+Open `#chat` from Ask Albus. The Albus logo returns to the overview. Enter sends the draft and Shift+Enter adds a line. New chat opens a fresh local thread. Chat history is held in memory.
+
+The plus button inserts TXT, Markdown, CSV or JSON into the editable draft. Review the text before sending. The API receives the resulting message as text, with a limit of 32,000 characters per message. Dictation and read-aloud use browser speech services where supported. Microphone access requires permission.
+
+The layout adapts the [assistant-ui ChatGPT example](https://github.com/assistant-ui/assistant-ui/blob/main/apps/docs/components/pages/examples/chatgpt.tsx). Chat colors are scoped in `src/components/assistant-ui/thread.css`.
