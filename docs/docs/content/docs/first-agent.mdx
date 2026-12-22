@@ -1,0 +1,65 @@
+---
+title: "Building your first agent"
+description: "Create a planning specialist with the Albus conversation harness and run a deterministic smoke test."
+---
+
+## Define the task
+
+Build a specialist that converts a search requirement into a milestone and an acceptance test. This example uses the installed `ConversationAgent` directly. It runs independently of FastAPI and leaves the built-in chat agent unchanged.
+
+After [installation](/installation), work inside `backend/`. Create a directory for the specialist's instructions.
+
+```bash
+cd backend
+mkdir -p search_planner
+echo 'Plan product search. Use only constraints the user supplies.' > search_planner/AGENTS.md
+echo 'Return one milestone and one observable acceptance test.' > search_planner/SKILLS.md
+```
+
+## Construct the agent
+
+Save this as `backend/first_agent.py`. The fake model supplies a fixed response, so this test makes no network requests.
+
+```python
+import asyncio
+from pathlib import Path
+
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from albus.agents.subagents.conversation_agent.conversation_agent import ConversationAgent
+
+expected = "Milestone: exact lookup. Test: ABC-42 returns only ABC-42."
+agent = ConversationAgent(
+    system_prompt="You are a product search planner.",
+    instructions_dir=Path(__file__).with_name("search_planner"),
+    model=FakeListChatModel(responses=[expected]),
+    search_limit=0,
+)
+
+async def main():
+    reply = await agent.conversation_agent("Plan lookup for product ABC-42.")
+    assert reply == expected
+    print(reply)
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+```bash
+uv run python first_agent.py
+```
+
+The final line should read **Milestone: exact lookup. Test: ABC-42 returns only ABC-42.** This verifies imports, instruction loading, agent execution and response extraction. The fixed reply cannot evaluate instruction following.
+
+## Try a live model
+
+Remove the `model=FakeListChatModel(...)` argument and the exact equality assertion. With a valid OpenRouter key in the root environment file, run the following from `backend/`. This sends your input to the provider and may incur charges.
+
+```bash
+uv run --env-file ../.env python first_agent.py
+```
+
+Check that the result includes one milestone and one test with a measurable outcome. Change the product code to `XYZ-19` and check that the output changes. If you see the same fixed answer, verify you removed the test model.
+
+## Integrate deliberately
+
+This script does not register a route. For integration, examine `backend/app/api/v1/chat.py`. Build your specialist during startup, pass only authorised history to each invocation, and decide explicitly which requests it handles. See [Agents and subagents](/concepts/agents-and-subagents).

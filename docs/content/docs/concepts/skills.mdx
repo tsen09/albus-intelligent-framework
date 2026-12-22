@@ -1,0 +1,32 @@
+---
+title: "Skills"
+description: "Turn a recurring task into a reusable set of instructions and test its effect."
+---
+
+In the conversation implementation, a skill is a written procedure in `SKILLS.md`. A skill can tell the model how to compare databases. Only a [tool](/concepts/tools) can run a query against a real catalogue.
+
+## Understand instruction loading
+
+When an agent is constructed it combines the system prompt, `AGENTS.md`, `SKILLS.md` and a statement about web search availability. Both files must exist and contain text. The constructor reads the whole files once, so keep the guidance focused and rebuild the agent after edits.
+
+## Write a comparison skill
+
+Add the following to your specialist's `search_planner/SKILLS.md` from [Building your first agent](/first-agent). Keep project-specific facts in `AGENTS.md` and the repeatable steps here.
+
+```markdown
+## Compare search strategies
+
+Use this procedure when the user asks which search method to adopt.
+
+1. Extract document count, query types and access constraints.
+2. Identify any missing facts that could change the decision.
+3. Compare exact lookup, full-text search and semantic search.
+4. Recommend the smallest experiment that can test the decision.
+5. Define a failure case and one measurable acceptance criterion.
+```
+
+## Evaluate the change
+
+Use a live model and repeat the same prompt before and after the edit. For exact codes, look for a test involving nearly identical identifiers such as ABC-42 and ABC-420. For a prompt without a document count, check that the agent marks the volume as unknown.
+
+Finally, ask an unrelated identity question. The model should answer directly. If it always presents a comparison, narrow the trigger sentence.

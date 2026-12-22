@@ -1,0 +1,53 @@
+---
+title: "Installation"
+description: "Install the full application or use the Python packages in a separate environment."
+---
+
+## Check your development environment
+
+Use Bash on Linux or WSL. In WSL, run the toolchain inside your Linux distribution. Mixing Windows npm with Linux dependencies can break native modules.
+
+```bash
+git --version
+curl --version
+uv --version
+uv python find 3.13
+node --version
+npm --version
+```
+
+The backend requires Python 3.13 or later. Node 24 matches the frontend's `.nvmrc`. If Python is missing, run `uv python install 3.13`. See the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/) for the package manager.
+
+## Install from a checkout
+
+```bash
+git clone https://github.com/tsen09/albus-intelligent-framework.git
+cd albus-intelligent-framework
+./albus.sh setup
+./albus.sh --version
+```
+
+The setup script synchronises the backend environment and installs and builds the frontend when enabled. Run it from the repository root. If Bash reports a permission error, check the executable bit on `albus.sh`.
+
+## Prepare PostgreSQL
+
+Use a development role that can access the configured database. If you have permission to create databases and the role already exists, create the development database once.
+
+```bash
+createdb -h localhost -U postgres -O albus_user albus_dev
+psql -h localhost -U albus_user -d albus_dev -c 'SELECT current_database(), current_user;'
+```
+
+Replace the role names with your local equivalents. If the database already exists, run only the connection check. The returned database and role should match your [environment settings](/environment).
+
+## Reuse the packages independently
+
+From the Albus repository root, activate your consuming project's Python 3.13+ environment, then run:
+
+```bash
+uv pip install -e ./backend/packages/albus-shared -e ./backend/packages/albus-harness
+uv pip show albus-shared albus-harness
+python -c "import albus.shared.config; import albus.agents"
+```
+
+Editable installs point at your checkout. Keep it available while developing. For configuration and database utilities alone, install only `albus-shared`.

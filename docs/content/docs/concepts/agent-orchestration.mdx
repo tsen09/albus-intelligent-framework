@@ -1,0 +1,31 @@
+---
+title: "Agent orchestration"
+description: "Control the order of model calls, tool execution and stopping conditions."
+---
+
+Orchestration determines which step runs next and when execution ends. Albus uses LangChain's `create_agent` for the conversation loop and LangGraph for the underlying execution and event stream.
+
+## Follow the tool loop
+
+A question about an exact product code can often be answered from the user's input. A question about a recent database release may require a lookup.
+
+1. The agent receives the question and history.
+2. The model returns a final answer or emits a tool request.
+3. Middleware checks the tool limit. An allowed call returns a result to the model.
+4. The model uses the result to answer or requests another step.
+
+## Read the limits independently
+
+| Boundary | Behaviour in the conversation implementation |
+| --- | --- |
+| Search | The API caps Tavily searches at two per turn, even if `max_tool_calls` is higher. |
+| Graph | Both invocation paths pass `recursion_limit=24`. This limits graph steps, not the number of user messages. |
+| Time | The API applies `execution_timeout_seconds` to the turn. The base configuration specifies 90 seconds. |
+
+A low search limit can still allow an expensive model call. A deadline bounds elapsed time even when the graph has few steps.
+
+## Diagnose repeated searches
+
+Capture the sequence of `tool_start` and `tool_end` events for one request ID. Check whether the first search completed before the next began. If a lookup repeatedly fails, instruct the agent to report the missing evidence and inspect the tool's availability. Raising the limit can simply repeat the failure.
+
+See [Tools](/concepts/tools) for discovery and [Streaming](/concepts/streaming) for the wire format.

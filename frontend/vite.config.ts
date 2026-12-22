@@ -45,6 +45,11 @@ export default defineConfig({
     strictPort: true,
 
     proxy: {
+      "^/docs(?:/|[?]|$)": {
+        target: process.env.ALBUS_DOCS_URL ?? "http://127.0.0.1:3001",
+        changeOrigin: true,
+        ws: true,
+      },
       "/api": {
         target: backendUrl,
         changeOrigin: true,

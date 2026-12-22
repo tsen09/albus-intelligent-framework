@@ -1,0 +1,31 @@
+---
+title: "Context management"
+description: "Fit the relevant conversation into a request while preserving the latest question and essential constraints."
+---
+
+Context is the information available to the model on a particular turn. It can include instructions, conversation history, the latest question and tool results. A saved message only influences the answer if it reaches the model.
+
+## Check the API limits
+
+The backend validates `ChatRequest` and each message before invoking the agent.
+
+| Constraint | Accepted input |
+| --- | --- |
+| Number of messages | 1 to 50, oldest first |
+| Per-message content | 1 to 32,000 characters, nonblank and free of null bytes |
+| Combined content | At most 100,000 characters |
+| Roles | `user` and `assistant`, with `user` last |
+
+The browser adapter walks backwards through the active branch and keeps a recent suffix. It skips system messages and empty assistant placeholders. If an older message would exceed a limit, earlier history can drop out. An oversized latest message must be shortened.
+
+## Work through a budget
+
+Suppose four messages contain 30,000, 30,000, 30,000 and 15,000 characters. Their total is 105,000. The browser can keep the latest three, totalling 75,000. A direct API call containing all four violates the aggregate limit.
+
+If the dropped message contained “exact codes must never match prefixes”, repeat that constraint in a short task summary alongside the latest question. Preserve exact identifiers and distinguish user requirements from model suggestions.
+
+## Budget for the model separately
+
+The API counts characters. Providers measure context in tokens. Reserve space for instructions, tool results and generated output, then estimate the cost with the selected model's tokenizer. A payload can pass API validation and still exceed a provider limit.
+
+For a regression test, place one important constraint near the start of a long thread and verify the outgoing request after trimming.

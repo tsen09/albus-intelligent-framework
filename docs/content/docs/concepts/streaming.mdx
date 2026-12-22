@@ -1,0 +1,59 @@
+---
+title: "Streaming"
+description: "Read server-sent events from a chat POST and assemble one assistant message."
+---
+
+## Inspect a live stream
+
+With the backend running, use curl's `-N` flag to disable output buffering. The endpoint accepts the same body as [JSON chat](/first-conversation).
+
+```bash
+curl -N http://127.0.0.1:8000/api/v1/chat/stream \
+  -H 'Accept: text/event-stream' \
+  -H 'Content-Type: application/json' \
+  -d '{"messages":[{"role":"user","content":"Explain exact product code lookup."}]}'
+```
+
+## Read the event contract
+
+Albus puts a JSON object on each `data:` line. A blank line ends the frame. The event name lives inside the JSON object. All frames in a response share a request ID.
+
+```text
+data: {"request_id":"e074c906-83ad-46b7-b466-c49724853bc6","event":"status","content":"Generating response"}
+
+data: {"request_id":"e074c906-83ad-46b7-b466-c49724853bc6","event":"token","content":"Match the full code."}
+
+data: {"request_id":"e074c906-83ad-46b7-b466-c49724853bc6","event":"done","content":""}
+
+```
+
+| Event | Client behaviour |
+| --- | --- |
+| `status` | Display temporary progress if desired. |
+| `tool_start` and `tool_end` | Show activity separately from the answer. |
+| `token` | Append the text exactly, preserving spaces. |
+| `done` | Mark the message complete. |
+| `error` | Stop, report the failure and mark any partial answer incomplete. |
+
+## Reuse the frontend parser
+
+In a frontend module, reuse the existing async generator. It handles partial UTF-8 characters, frames split across network reads, error events and request ID consistency.
+
+```ts
+import { streamChatMessage } from "@/services/chat-service";
+
+export async function ask(question: string, signal: AbortSignal) {
+  let answer = "";
+  const request = { messages: [{ role: "user" as const, content: question }] };
+  for await (const item of streamChatMessage(request, signal)) {
+    if (item.event === "token") answer += item.content;
+  }
+  return answer;
+}
+```
+
+The parser returns normally on `done` and throws on premature disconnection. The assistant-ui adapter yields the accumulated text after each token. Appending each accumulated snapshot again in the UI duplicates the answer.
+
+## Troubleshoot missing text
+
+If curl shows gradual updates but the browser receives one batch, check proxy buffering. If both fail, test the non-streaming endpoint. In the Vite frontend, set `VITE_CHAT_STREAMING=false` in `frontend/.env.local` and restart Vite to compare. An HTTP 200 can still be followed by an in-stream error.

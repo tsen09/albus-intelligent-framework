@@ -1,0 +1,28 @@
+---
+title: "Tools"
+description: "Give an agent controlled access to information beyond the prompt."
+---
+
+A tool is a callable operation with a name and input schema. The model proposes a call. Application code decides what the operation can access and returns a result.
+
+## How web search becomes available
+
+Albus discovers Tavily tools through the Model Context Protocol (MCP). The adapter in `albus/tools/mcp/tavily.py` selects only `tavily_search`. At startup the API attempts discovery when a key is present and the tool budget permits search. Discovery has a ten-second timeout. If it fails, chat can still initialise without web search.
+
+To inspect the remote tool metadata from `backend/` with a configured key, run:
+
+```bash
+uv run --env-file ../.env python -m albus.tools.mcp.tavily
+```
+
+This contacts the MCP service to list tools. The discovery list can contain more tools than the agent receives.
+
+## Verify a tool call
+
+Ask a question that requires current public documentation and explicitly request a web search. Inspect the SSE stream for a `tool_start` event followed by `tool_end`. A final response claiming that a search occurred is insufficient evidence of a tool invocation.
+
+## Design a catalogue tool
+
+For private product codes, prefer a narrow lookup such as `lookup_product(code)` over general web search. Resolve the caller's access in trusted application code, restrict the query to permitted records and return only fields needed for the task. Keep private identifiers out of public search queries.
+
+Test a known code, an unknown code and a code outside the caller's scope. Verify that the final case exposes no restricted record. See [orchestration](/concepts/agent-orchestration) for limits on repeated calls.

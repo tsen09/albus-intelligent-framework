@@ -1,0 +1,30 @@
+---
+title: "Memory"
+description: "Separate what the current request can recall from what an application stores across sessions."
+---
+
+A follow-up can sound like memory even when the server retained nothing. The Albus client sends earlier messages with each request, and the conversation agent uses the history supplied for that turn.
+
+## Identify the lifetime
+
+| State | Current owner | Lifetime |
+| --- | --- | --- |
+| Unsent draft | Composer | Active UI state |
+| Conversation messages | Local assistant-ui runtime | In-memory thread |
+| Model input and tool results | Agent invocation | Current run |
+| Saved preferences across devices | Would require a persistence layer | Defined by your application |
+
+A PostgreSQL connection alone does not save conversations. The current chat handler reconstructs the input from `messages`. It does not load a thread by `request_id`.
+
+## Run a recall test
+
+1. In a fresh conversation, write “The test catalogue is called Indigo.”
+2. Ask “What did I call the catalogue?” Inspect the request body for the first message.
+3. Start a new chat and ask again. Check that the original message is absent.
+4. Compare the two payloads before interpreting the answers.
+
+## Plan persistent memory
+
+If you add a store, separate thread messages from durable preferences. A preference such as “show Python examples” may apply to future conversations. A product code being investigated today usually belongs to its thread.
+
+Scope reads and writes to the authorised user and workspace. Define retention and deletion behaviour, then test with two separate accounts. When loading a long thread, apply a [context budget](/concepts/context-management) before invoking the model.

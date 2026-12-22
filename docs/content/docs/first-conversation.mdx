@@ -1,0 +1,48 @@
+---
+title: "Your first conversation"
+description: "Send a two-turn request and see where conversational context comes from."
+---
+
+## Try a follow-up in the browser
+
+Select **Ask Albus** on the landing page. Start with a specific constraint.
+
+> We have 20,000 product documents and exact product codes. Suggest one way to start searching them.
+
+Then ask:
+
+> Which of my constraints influenced that choice?
+
+Check for a reference to the document count or product codes. The particular search technology is less important than whether the agent used the supplied facts.
+
+## Reproduce it through the API
+
+Send prior messages in chronological order. This example includes an illustrative first reply. In a real client, append the actual `message` object from the first call.
+
+```bash
+curl -sS http://127.0.0.1:8000/api/v1/chat \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "messages": [
+      {"role":"user","content":"We have 20,000 product documents and exact product codes."},
+      {"role":"assistant","content":"Start by testing exact code lookup."},
+      {"role":"user","content":"Which constraint influenced that choice?"}
+    ]
+  }'
+```
+
+The response contains a `request_id` and an assistant `message`. Keep the ID for troubleshooting. Retain the message for the next turn.
+
+## Check the boundary
+
+Repeat the request with only the final question. The agent now lacks the earlier constraints. A grounded reply should ask for details. A lucky guess alone cannot establish persistent [memory](/concepts/memory).
+
+## Chat API reference
+
+| Method | Path | Successful response |
+| --- | --- | --- |
+| GET | `/health` | Service status |
+| POST | `/api/v1/chat` | JSON with a request ID and an assistant message |
+| POST | `/api/v1/chat/stream` | [Server-sent events](/concepts/streaming) ending in `done` or `error` |
+
+Both POST routes accept a JSON object with a `messages` array. Each item has a `role` and text `content`. See [input limits](/concepts/context-management) and [HTTP errors](/running#diagnose-a-failed-request). For the full local schema, open [FastAPI on port 8000](http://127.0.0.1:8000/docs).

@@ -19,7 +19,7 @@ function Landing() {
         <div className="shell">
           <AlbusLogo variant="banner" className="brand" />
           <nav aria-label="Main">
-            <a href={repository + "#documentation"}>Docs</a>
+            <a href="/docs">Docs</a>
             <a href={repository} target="_blank" rel="noopener noreferrer">
               GitHub <ArrowUpRight size={16} aria-hidden />
             </a>
@@ -53,7 +53,7 @@ function Landing() {
             requirements into a release plan. Fork the app or bring Albus agents
             into your own Python project.
           </p>
-          <a className="start" href={repository + "#quick-start"}>
+          <a className="start" href="/docs/quickstart">
             Get started <ArrowRight size={18} aria-hidden />
           </a>
         </div>

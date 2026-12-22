@@ -1,0 +1,27 @@
+---
+title: "AI harness"
+description: "Understand what Albus adds around a model call and where to customise it."
+---
+
+A model predicts a response or asks for a tool. A **harness** supplies the instructions, available tools, execution rules and handling of the final answer. In Albus, the harness package lets the same agent work behind an HTTP endpoint or in a Python application.
+
+## Inspect a run
+
+For the question “Which product search design fits our catalogue?”, the conversation agent performs the following work.
+
+| Stage | Responsibility |
+| --- | --- |
+| Construction | Read the system prompt and instruction files, select a model and bind allowed tools. |
+| Invocation | Validate the question and append it to the supplied history. |
+| Execution | Let the model answer or invoke a tool under middleware limits. |
+| Completion | Check for a final assistant message and extract nonblank text, or emit public events. |
+
+The HTTP layer owns request validation and the outer deadline. This separation lets you test an agent without starting a web server.
+
+## Choose the smallest extension
+
+Change `SKILLS.md` when you want a repeatable comparison format. Inject a different model when evaluating providers. Add a tool when the answer requires a fact outside the supplied context. Change the graph when the sequence itself must be enforced, for example when every release plan must pass validation before delivery.
+
+## Verify in layers
+
+Start with a [fixed-response model](/first-agent) to check the wiring. Then test several real queries for answer quality. Finally exercise the API with missing credentials, invalid messages and a cancelled stream. A passing test at one layer says little about the others.

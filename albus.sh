@@ -22,8 +22,8 @@ USAGE
   ./albus.sh <command> [options]
 
 COMMANDS
-  setup      -s, --setup       Install backend and frontend dependencies
-  run            --run         Start FastAPI and the configured Vite client
+  setup      -s, --setup       Install backend, frontend and documentation dependencies
+  run            --run         Start FastAPI, Vite and Fumadocs when the UI is enabled
   preflight  -p, --preflight   Run development and CI checks
   remove     -r, --remove      Remove local environments and generated files
   uninstall      --uninstall   Alias for remove
@@ -31,7 +31,7 @@ COMMANDS
   help       -h, --help        Show this help
 
 OPTIONS
-  preflight   --backend-only | --frontend-only
+  preflight   --backend-only | --frontend-only | --docs-only
               --offline, --coverage, --fail-fast, -h, --help
   remove      -n, --dry-run   Preview cleanup
               -y, --yes       Skip confirmation
@@ -41,12 +41,15 @@ EXAMPLES
   ./albus.sh setup
   ./albus.sh run
   ENV=testing ALBUS_FRONTEND__ENABLED=false ./albus.sh run
+  ./albus.sh preflight --docs-only --offline
   ./albus.sh preflight --backend-only --coverage
   ./albus.sh remove --dry-run
 
 ENV can be development, testing, staging or production.
 Set ALBUS_FRONTEND__ENABLED=false for backend-only setup, run or preflight.
-Removal covers both services regardless of ENV.
+Set ALBUS_DOCS_MODE=dev for live editing or start for the built site (default).
+ALBUS_DOCS_PORT defaults to 3001. Open /docs on the frontend port.
+Removal covers all three services regardless of ENV.
 HELP
 }
 

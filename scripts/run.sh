@@ -113,7 +113,7 @@ ensure_setup
 [[ "$ALBUS_ENV_FILE" == /* ]] || export ALBUS_ENV_FILE="$PWD/$ALBUS_ENV_FILE"
 cd "$PROJECT_ROOT/backend"
 
-# Keep a supervisor only when both services are enabled.
+# Keep a supervisor only when the browser services are enabled.
 exec "$VENV_PYTHON" - <<'PY'
 import os
 import shutil
@@ -240,14 +240,38 @@ if not (frontend / "package.json").is_file():
 if not vite.is_file():
     sys.exit("Vite is missing. Run 'npm --prefix frontend install' from the project root.")
 
+# Single-underscore launcher variables stay outside the backend settings schema.
+docs = root / "docs"
+next_cli = docs / "node_modules/next/dist/bin/next"
+docs_port_raw = env.get("ALBUS_DOCS_PORT", "3001")
+if not docs_port_raw.isdecimal() or not 1 <= int(docs_port_raw) <= 65535:
+    sys.exit("ALBUS_DOCS_PORT must be an integer between 1 and 65535.")
+docs_port = int(docs_port_raw)
+if docs_port in {port, ui_port}:
+    sys.exit("ALBUS_DOCS_PORT must differ from the frontend and backend ports.")
+docs_mode = env.get("ALBUS_DOCS_MODE", "start").strip().lower()
+if docs_mode not in {"start", "dev"}:
+    sys.exit("ALBUS_DOCS_MODE must be start or dev.")
+if not next_cli.is_file() or not (docs / "package.json").is_file():
+    sys.exit("Fumadocs is missing. Restore docs/ and run ./albus.sh setup.")
+if docs_mode == "start" and not (docs / ".next/BUILD_ID").is_file():
+    sys.exit("Missing documentation build. Run npm --prefix docs run build.")
+docs_env = dict(ui_env, NEXT_TELEMETRY_DISABLED="1", ALBUS_APP_URL="")
+docs_args = [node, str(next_cli), docs_mode, "-H", "127.0.0.1", "-p", str(docs_port)]
+if docs_mode == "dev":
+    docs_args.append("--webpack")
+    docs_env["ALBUS_API_DOCS_URL"] = url(host, port) + "/docs"
+
 ui_env.update(
+    ALBUS_DOCS_URL=url("127.0.0.1", docs_port),
     ALBUS_FRONTEND_HOST=ui_host,
     ALBUS_FRONTEND_PORT=str(ui_port),
     ALBUS_BACKEND_URL=url(host, port),
 )
 # Launch local Vite directly so package manager wrappers cannot orphan it.
 ui_args = [node, str(vite), "--host", ui_host, "--port", str(ui_port), "--strictPort"]
-print(f"Frontend | {url(ui_host, ui_port)} | Ctrl+C stops both services", flush=True)
+print(f"Frontend | {url(ui_host, ui_port)} | Ctrl+C stops all services", flush=True)
+print(f"Documentation | {url(ui_host, ui_port)}/docs | Next.js {docs_mode} on {docs_port}", flush=True)
 
 children = {}
 stop_signal = None
@@ -273,6 +297,10 @@ status = 0
 try:
     children["Backend"] = subprocess.Popen(
         args, stdin=subprocess.DEVNULL, start_new_session=True
+    )
+    children["Documentation"] = subprocess.Popen(
+        docs_args, cwd=docs, env=docs_env,
+        stdin=subprocess.DEVNULL, start_new_session=True,
     )
     children["Frontend"] = subprocess.Popen(
         ui_args, cwd=frontend, env=ui_env,

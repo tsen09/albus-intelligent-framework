@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Albus | Remove local backend and frontend installations.
+# Albus | Remove local backend, frontend and Fumadocs installations.
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,7 +23,8 @@ Usage: ./albus.sh --remove [options]
   -y, --yes       Skip confirmation
   -h, --help      Show this help
 
-Stop Albus before uninstalling. Both services are cleaned regardless of ENV.
+Stop Albus before uninstalling. All three services are cleaned regardless of ENV.
+Documentation source, configuration and lockfiles are preserved.
 HELP
 }
 
@@ -46,7 +47,7 @@ validate_project() {
         exit 1
     fi
     # Never traverse symlinked service roots, even when only one is installed.
-    for service in backend frontend; do
+    for service in backend frontend docs; do
         if [[ -L "$PROJECT_ROOT/$service" ]]; then
             log_error "Refusing cleanup through a symlinked $service directory."
             exit 1
@@ -68,9 +69,9 @@ confirm_uninstallation() {
 
     printf '\nProject: %s\n' "$PROJECT_ROOT"
     printf '%s\n' \
-        'Stop the backend and frontend before continuing.' \
+        'Stop FastAPI, Vite and Fumadocs before continuing.' \
         'Removes backend/.venv, frontend/node_modules, generated builds,' \
-        'frontend coverage, and Python, Vite and TypeScript caches.' \
+        'frontend coverage, docs/node_modules, .next, .source and caches.' \
         'Keeps source, Git history, .env, settings, lockfiles and global tools.'
     if [[ "$AUTO_CONFIRM" == true ]]; then
         log_info "Confirmation skipped (--yes)."
@@ -123,7 +124,7 @@ clean_python_caches() {
     if ! find -P "$PROJECT_ROOT" -type d \( \
         -name .git -o -name .github -o -name .idea -o -name .vscode -o \
         -name .venv -o -name venv -o -name node_modules -o \
-        -name frontend -o -name build -o -name dist \
+        -name frontend -o -name docs -o -name .docs -o -name build -o -name dist \
     \) -prune -o -type d \( \
         -name __pycache__ -o -name .pytest_cache -o -name .ruff_cache -o \
         -name .mypy_cache -o -name '*.egg-info' \
@@ -154,6 +155,20 @@ main() {
     for target in "$PROJECT_ROOT"/frontend/*.tsbuildinfo; do
         clean_target "${target#"$PROJECT_ROOT"/}" file
     done
+
+    print_section "3. Fumadocs dependencies and generated artifacts"
+    # Only clean this project's docs installation, never an unrelated docs tree.
+    if [[ -f "$PROJECT_ROOT/docs/package.json" && -f "$PROJECT_ROOT/docs/source.config.ts" ]]; then
+        for target in docs/node_modules docs/.next docs/.source; do
+            clean_target "$target"
+        done
+        clean_target docs/next-env.d.ts file
+        for target in "$PROJECT_ROOT"/docs/*.tsbuildinfo; do
+            clean_target "${target#"$PROJECT_ROOT"/}" file
+        done
+    else
+        log_info "No Fumadocs project found. Skipping documentation cleanup."
+    fi
 
     if [[ "$DRY_RUN" == true ]]; then
         log_info "Preview complete. No files were removed."
