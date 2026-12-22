@@ -73,3 +73,7 @@ export default defineConfig([
 ])
 
 ```
+
+## Landing page login
+
+Set `VITE_LOGIN_URL` in `frontend/.env.local` to the sign-in URL provided by your authentication service. Restart Vite or rebuild after changes. Without a URL, Login displays an availability notice. This public setting controls navigation only.

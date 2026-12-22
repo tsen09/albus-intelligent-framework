@@ -1,170 +1,68 @@
-import { useEffect, useState } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  ChevronDown,
-  Layers,
-  Terminal,
-  Workflow,
-  Database,
-  Menu,
-  X,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, MessageCircle, X } from "lucide-react";
+
 import { Thread } from "@/components/assistant-ui/thread";
 import { AlbusLogo } from "@/components/branding/albus-logo";
 import { AlbusRuntimeProvider } from "@/runtimes/albus-runtime";
 import laptop from "@/assets/albus-laptop.webp";
 import "./landing.css";
 
-const topics = [
-  {
-    icon: Terminal,
-    title: "Backend engineering",
-    text: "Trace a request from a React client through FastAPI to a streaming response.",
-  },
-  {
-    icon: Workflow,
-    title: "AI agents",
-    text: "Explore how a lead agent chooses tools, delegates tasks and combines results.",
-  },
-  {
-    icon: Database,
-    title: "Data & memory",
-    text: "Decide what belongs in conversation history, PostgreSQL or a retrieval index.",
-  },
-];
+const repository = "https://github.com/tsen09/albus-intelligent-framework";
+const loginUrl = import.meta.env.VITE_LOGIN_URL?.trim();
 
-const questions = [
-  [
-    "What is Albus?",
-    "Albus is a modular framework for building intelligent applications. Its chat interface is the starting point for exploring backend engineering and agent design.",
-  ],
-  [
-    "Can I try the chat today?",
-    "Yes. The development preview streams a fixed reply so you can test the interface and stop generation. Live model responses and tool calls are still in development.",
-  ],
-  [
-    "Where is my conversation stored?",
-    "The current interface holds messages in browser memory and sends recent history to the configured Albus backend on each turn. Reloading clears the local thread.",
-  ],
-];
-
-function Landing({ section }: { section: string }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    document.getElementById(section || "overview")?.scrollIntoView();
-  }, [section]);
+function Landing() {
+  const dialog = useRef<HTMLDialogElement>(null);
 
   return (
-    <div
-      className="landing"
-      id="overview"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") setOpen(false);
-      }}
-    >
-      <header className="mast">
-        <div className="wrap">
-          <a href="#overview" onClick={() => setOpen(false)}>
-            <AlbusLogo variant="banner" className="h-11 w-auto" />
-          </a>
-          <nav
-            className={open ? "expanded" : ""}
-            id="navigation"
-            onClick={() => setOpen(false)}
-          >
-            {["overview", "framework", "faq"].map((id) => (
-              <a
-                key={id}
-                aria-current={
-                  (section || "overview") === id ? "location" : undefined
-                }
-                href={"#" + id}
-              >
-                {id === "faq" ? "FAQ" : id[0].toUpperCase() + id.slice(1)}
-              </a>
-            ))}
+    <div className="landing" id="overview">
+      <header>
+        <div className="shell">
+          <AlbusLogo variant="banner" className="brand" />
+          <nav aria-label="Main">
+            <a href={repository + "#documentation"}>Docs</a>
+            <a href={repository} target="_blank" rel="noopener noreferrer">
+              GitHub <ArrowUpRight size={16} aria-hidden />
+            </a>
+            {loginUrl ? (
+              <a className="login" href={loginUrl}>Login</a>
+            ) : (
+              <button className="login" onClick={() => dialog.current?.showModal()}>
+                Login
+              </button>
+            )}
           </nav>
-          <a className="launch" href="#chat">
-            Open chat <ArrowUpRight size={17} />
-          </a>
-          <button
-            className="hamburger"
-            aria-label="Toggle navigation"
-            aria-controls="navigation"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <X /> : <Menu />}
-          </button>
         </div>
       </header>
-      <main>
-        <section className="hero">
-          <div className="wrap">
-            <div className="hero-copy">
-              <div className="eyebrow">
-                <span aria-hidden="true">&gt;_</span> Intelligent application
-                framework
-              </div>
-              <h1>
-                Your technical
-                <br />
-                <em>companion.</em>
-              </h1>
-              <p>
-                Explore backend systems, AI agents and the architecture behind
-                intelligent applications with Albus.
-              </p>
-              <div className="actions">
-                <a href="#chat">
-                  Try Albus <ArrowRight size={19} />
-                </a>
-                <a href="#framework">
-                  <Layers size={18} /> Explore framework
-                </a>
-              </div>
-              <small>
-                <i /> Development preview · Template responses
-              </small>
-            </div>
-            <div className="art" aria-hidden="true">
-              <img src={laptop} alt="" width="800" height="533" />
-            </div>
-          </div>
-        </section>
-        <section className="wrap framework" id="framework">
-          <h2>Inside the framework</h2>
-          <div className="topics">
-            {topics.map(({ icon: Icon, title, text }) => (
-              <article key={title}>
-                <Icon size={27} strokeWidth={1.65} />
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section className="wrap faq" id="faq">
-          <h2>Frequently asked questions</h2>
-          <div>
-            {questions.map(([q, a]) => (
-              <details key={q}>
-                <summary>
-                  {q}
-                  <ChevronDown size={19} />
-                </summary>
-                <p>{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+      <main className="shell">
+        <div className="intro">
+          <p className="eyebrow">Open-source AI harness</p>
+          <h1>Build your own <span>AI assistant.</span></h1>
+          <p className="summary">
+            Albus brings a React chat interface, a Python backend, and reusable agents
+            together in one full-stack, multi-user app.
+          </p>
+          <p className="detail">
+            Explore the codebase, compare technical options, and turn
+            requirements into a release plan. Fork the app or bring Albus
+            agents into your own Python project.
+          </p>
+          <a className="start" href={repository + "#quick-start"}>
+            Get started <ArrowRight size={18} aria-hidden />
+          </a>
+        </div>
+        <img className="laptop" src={laptop} alt="" />
       </main>
-      <footer className="wrap">
-        <AlbusLogo variant="banner" className="w-24" />
-        <a href="#overview">Back to top ↑</a>
-      </footer>
+      <a className="ask" href="#chat">
+        <MessageCircle size={20} aria-hidden /> Ask Albus
+      </a>
+      <dialog ref={dialog} aria-labelledby="login-title">
+        <form method="dialog">
+          <button aria-label="Close"><X size={20} /></button>
+        </form>
+        <h2 id="login-title">Login unavailable</h2>
+        <p>Sign-in hasn’t been configured for this Albus installation.</p>
+        <a href="#chat">Open chat <ArrowRight size={16} aria-hidden /></a>
+      </dialog>
     </div>
   );
 }
@@ -189,14 +87,14 @@ export default function App() {
               <ArrowLeft size={18} />
               <AlbusLogo variant="banner" className="h-9 w-auto" />
             </a>
-            <span className="text-xs text-[#87d7ff]">Template responses</span>
+            <span className="text-xs text-[#87d7ff]">Albus Chat</span>
           </header>
           <main className="min-h-0 flex-1">
             <Thread />
           </main>
         </div>
       ) : (
-        <Landing section={section} />
+        <Landing />
       )}
     </AlbusRuntimeProvider>
   );
