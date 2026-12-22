@@ -276,3 +276,6 @@ pnpm-debug.log*
 .env.*
 !.env.example
 /backend/tests/quick_tests/
+
+# logs
+logs/

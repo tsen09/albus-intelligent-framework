@@ -64,7 +64,7 @@ dependencies = [
     # ------------------------------------------------------------------------
 
     "albus-shared",
-    "albus-harness",
+    "albus-harness[openrouter,mcp]",
 
     # ------------------------------------------------------------------------
     # Backend and API
@@ -498,10 +498,15 @@ alls = "alls"
 
 package = false
 
-[tool.uv.sources]
+[tool.uv.workspace]
+members = [
+    "packages/albus-shared",
+    "packages/albus-harness",
+]
 
-albus-shared = { path = "packages/albus-shared", editable = true }
-albus-harness = { path = "packages/albus-harness", editable = true }
+[tool.uv.sources]
+albus-shared = { workspace = true }
+albus-harness = { workspace = true }
 
 # ============================================================================
 # Project URLs

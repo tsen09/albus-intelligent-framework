@@ -77,10 +77,22 @@ def _configure_third_party_loggers() -> None:
     """Reduce excessive logging from third-party dependencies."""
 
     noisy_loggers = {
+        # HTTP clients
         "httpx": logging.WARNING,
         "httpcore": logging.WARNING,
-        "PIL": logging.WARNING,
         "urllib3": logging.WARNING,
+
+        # Model Context Protocol
+        "mcp": logging.WARNING,
+        "mcp.client": logging.WARNING,
+        "mcp.client.streamable_http": logging.WARNING,
+
+        # Model providers
+        "openai": logging.WARNING,
+        "openrouter": logging.WARNING,
+
+        # Image processing
+        "PIL": logging.WARNING,
     }
 
     for name, level in noisy_loggers.items():
