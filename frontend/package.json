@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@assistant-ui/react": "^0.15.40",
+    "@assistant-ui/react-streamdown": "^0.3.26",
     "@base-ui/react": "^1.9.0",
     "@fontsource-variable/geist": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
@@ -21,6 +22,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "shadcn": "^4.24.1",
+    "streamdown": "^2.8.3",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0"
