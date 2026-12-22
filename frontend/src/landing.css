@@ -1,357 +1,113 @@
 .landing {
-  --obsidian: #444;
-  --platinum: #eee;
-  --electric: #5fafff;
-  --slate: #8a8a8a;
-  --line: #ffffff1c;
-  --muted: #aab6c7;
-  color: var(--platinum);
-  background: #090e15;
+  --blue: #84d4ff;
   min-height: 100dvh;
+  overflow: clip;
+  color: #f5f8ff;
+  background: radial-gradient(ellipse at 80% 50%, #0b2849, transparent 54%), #060c16;
 }
-.landing .wrap {
-  width: min(86%, 1230px);
-  margin: auto;
+.landing .shell {
+  width: min(87%, 1320px);
+  margin-inline: auto;
 }
-.landing a,
-.landing summary {
-  transition:
-    color 0.18s,
-    background 0.18s;
+.landing header { border-bottom: 1px solid #ffffff18; }
+.landing header .shell, .landing nav, .landing a, .landing button {
+  display: flex;
+  align-items: center;
 }
-.landing :focus-visible {
-  outline: 2px solid #87d7ff;
-  outline-offset: 4px;
-}
-.mast {
+.landing header .shell { height: 84px; justify-content: space-between; }
+.landing .brand { width: 132px; }
+.landing nav { gap: clamp(16px, 3vw, 42px); color: #d4dfed; font-size: 15px; font-weight: 500; }
+.landing a, .landing button { gap: 6px; cursor: pointer; min-height: 42px; }
+.landing .login { border: 1px solid #ffffff45; border-radius: 9px; padding-inline: 21px; }
+.landing nav :is(a,button):hover, .landing dialog button:hover { color: var(--blue); border-color: currentColor; }
+.landing :focus-visible { outline: 3px solid var(--blue); outline-offset: 5px; }
+.landing main {
+  min-height: calc(100dvh - 85px);
   position: relative;
-  z-index: 3;
-  border-bottom: 1px solid var(--line);
-}
-.mast .wrap,
-.landing footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 82px;
+  padding-block: 56px 104px;
 }
-.mast nav {
-  display: flex;
-  gap: 40px;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 500;
-}
-.mast nav a[aria-current],
-.mast nav a:hover,
-.landing summary:hover,
-.landing footer a:hover {
-  color: var(--electric);
-}
-.launch,
-.actions a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border-radius: 9px;
-  font-weight: 550;
-  border: 1px solid #ffffff3b;
-}
-.launch {
-  font-size: 14px;
-  padding: 10px 17px;
-}
-.hamburger {
-  display: none;
-}
-.landing .hero {
-  overflow: hidden;
-  position: relative;
-  background:
-    radial-gradient(ellipse at 79% 50%, #122d51, transparent 58%),
-    linear-gradient(105deg, #090e15 23%, #0a1424);
-  border-bottom: 1px solid var(--line);
-}
-.hero:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(#96c4ff38 0.85px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: linear-gradient(90deg, transparent 25%, black);
-}
-.hero .wrap {
-  position: relative;
-  padding-block: clamp(74px, 7.7vw, 126px);
-}
-.hero-copy {
-  position: relative;
-  z-index: 1;
-  width: 51%;
-}
-.eyebrow {
-  display: flex;
-  gap: 11px;
-  align-items: center;
-  text-transform: uppercase;
-  font:
-    600 clamp(10px, 0.83vw, 13px) ui-monospace,
-    monospace;
-  letter-spacing: 0.115em;
-  color: var(--electric);
-}
-.eyebrow span {
-  font-size: 18px;
-  letter-spacing: -2px;
-}
-.hero h1 {
-  font-size: clamp(52px, 5.8vw, 86px);
-  line-height: 1.035;
-  letter-spacing: -0.061em;
-  font-weight: 610;
-  margin: 23px 0;
-  color: #f5f7fa;
-}
-.hero em {
-  font-style: normal;
-  color: var(--electric);
-}
-.hero p {
-  max-width: 470px;
-  color: #b5c1d1;
-  line-height: 1.65;
-  font-size: clamp(17px, 1.4vw, 20px);
-  text-wrap: pretty;
-}
-.actions {
-  display: flex;
-  gap: 14px;
-  margin: 34px 0 19px;
-}
-.actions a {
-  padding: 14px 22px;
-  font-size: 15px;
-  background: #ffffff04;
-}
-.actions a:first-child {
-  background: var(--electric);
-  color: #06111e;
-  border-color: transparent;
-  gap: 18px;
-}
-.actions a:hover,
-.launch:hover {
-  background: #ffffff14;
-}
-.actions a:first-child:hover {
-  background: #87d7ff;
-}
-.hero small {
-  font-size: 13px;
-  color: #9ba9bd;
+.landing .intro { width: 46%; position: relative; z-index: 1; }
+.landing .eyebrow {
   display: flex;
   align-items: center;
-  gap: 9px;
-}
-.hero i {
-  width: 6px;
-  height: 6px;
-  border-radius: 100%;
-  background: var(--electric);
-  box-shadow: 0 0 9px #5fafff99;
-}
-.art {
-  position: absolute;
-  width: 63%;
-  right: -9%;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-.art img {
-  width: 100%;
-  filter: saturate(0.8) hue-rotate(-12deg);
-  mask-image:
-    linear-gradient(90deg, transparent, #000 15%, #000 88%, transparent),
-    linear-gradient(transparent 1%, black 18%, black 83%, transparent 98%);
-  mask-composite: intersect;
-}
-.landing h2 {
-  font-weight: 560;
-  font-size: clamp(29px, 2.6vw, 40px);
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-}
-.framework {
-  padding: 64px 0 76px;
-}
-.topics {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin-top: 40px;
-}
-.topics article {
-  padding: 0 3vw;
-  border-left: 1px solid var(--line);
-}
-.topics article:first-child {
-  padding-left: 0;
-  border: none;
-}
-.topics article:last-child {
-  padding-right: 0;
-}
-.topics svg,
-.faq svg {
-  color: var(--electric);
-}
-.topics h3 {
-  font-size: 21px;
-  letter-spacing: -0.025em;
-  font-weight: 550;
-  margin: 18px 0 8px;
-}
-.topics p,
-.faq p {
-  color: var(--muted);
-  line-height: 1.65;
-}
-.faq {
-  border-block: 1px solid var(--line);
-  display: grid;
-  grid-template-columns: 40% 1fr;
-  gap: 6%;
-  padding: 65px 0;
-}
-.faq details + details {
-  border-top: 1px solid var(--line);
-}
-.faq summary {
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  padding: 17px 0;
-  font-weight: 500;
+  color: var(--blue);
+  font: 600 12px/1.5 ui-monospace, monospace;
+  letter-spacing: .14em;
+  text-transform: uppercase;
 }
-.faq details[open] svg {
-  transform: rotate(180deg);
+.landing .eyebrow::before { content: ""; width: 32px; height: 2px; background: currentColor; }
+.landing h1 {
+  margin: 24px 0;
+  font-size: clamp(48px, 6vw, 91px);
+  line-height: 1.03;
+  font-weight: 620;
+  letter-spacing: -.062em;
 }
-.faq p {
-  padding-bottom: 24px;
+.landing h1 span {
+  display: block;
+  color: transparent;
+  background: linear-gradient(105deg, #a2e5ff, #589eff 72%);
+  background-clip: text;
 }
-.landing footer a {
-  color: var(--muted);
-  font-size: 14px;
+.landing .summary { max-width: 485px; font-size: clamp(18px, 1.48vw, 22px); line-height: 1.5; color: #dbe6f5; }
+.landing .detail { max-width: 465px; margin-top: 16px; font-size: 16px; line-height: 1.65; color: #a4b6cd; }
+.landing .laptop {
+  position: absolute;
+  width: 64%;
+  right: -10%;
+  mix-blend-mode: screen;
+  mask-image: radial-gradient(ellipse, black 53%, transparent 73%);
 }
-@media (max-width: 1000px) {
-  .landing .wrap {
-    width: 90%;
-  }
-  .actions a {
-    padding: 13px;
-    font-size: 14px;
-  }
-  .hero-copy {
-    width: 53%;
-  }
-  .hero p {
-    max-width: 95%;
-  }
+.landing .start, .landing .ask {
+  width: fit-content;
+  font-weight: 600;
+  gap: 12px;
+  padding: 14px 23px;
+  transition: background .18s;
 }
-@media (max-width: 800px) {
-  .mast .wrap {
-    height: 68px;
-    gap: 16px;
-  }
-  .mast img {
-    height: 36px;
-  }
-  .launch {
-    margin-left: auto;
-    padding: 8px 11px;
-    font-size: 13px;
-  }
-  .hamburger {
-    display: block;
-  }
-  .mast nav {
-    display: none;
-  }
-  .mast nav.expanded {
-    display: flex;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    padding: 22px 5%;
-    background: #101b29;
-    justify-content: space-between;
-  }
-  .hero .wrap {
-    padding: 56px 0 16px;
-  }
-  .hero-copy {
-    width: 100%;
-    text-align: center;
-  }
-  .hero p {
-    margin: auto;
-    max-width: 450px;
-    font-size: 16px;
-  }
-  .eyebrow,
-  .hero small,
-  .actions {
-    justify-content: center;
-  }
-  .eyebrow {
-    font-size: clamp(8px, 2.55vw, 11px);
-  }
-  .hero h1 {
-    font-size: clamp(39px, 11.9vw, 65px);
-    margin: 18px 0;
-  }
-  .actions {
-    margin: 24px 0 16px;
-    gap: 9px;
-    flex-wrap: wrap;
-  }
-  .actions a,
-  .actions a:first-child {
-    padding: 12px;
-    gap: 7px;
-    font-size: 13px;
-  }
-  .hero small {
-    font-size: 12px;
-  }
-  .art {
-    position: relative;
-    transform: none;
-    top: auto;
-    right: auto;
-    width: min(116%, 580px);
-    left: 50%;
-    translate: -50%;
-    margin-top: 12px;
-  }
-  .framework,
-  .faq {
-    padding: 42px 0;
-  }
-  .topics,
-  .faq {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-  .topics article {
-    border: none;
-    padding: 0;
-  }
-  .topics h3 {
-    margin-top: 9px;
-  }
+.landing .start { margin-top: 32px; border-radius: 10px; background: var(--blue); color: #061729; }
+.landing .start:hover { background: #b5e9ff; }
+.landing .ask {
+  position: fixed;
+  bottom: max(26px, env(safe-area-inset-bottom));
+  right: 3vw;
+  z-index: 2;
+  background: #102944;
+  border: 1px solid #70bfff99;
+  box-shadow: 0 6px 30px #0006;
+  border-radius: 40px;
+}
+.landing .ask svg, .landing dialog a { color: var(--blue); }
+.landing .ask:hover { background: #1c4167; }
+.landing dialog {
+  margin: auto;
+  width: min(90vw, 400px);
+  border-radius: 16px;
+  padding: 24px;
+  color: inherit;
+  background: #101f32;
+  border: 1px solid #ffffff30;
+}
+.landing dialog::backdrop { background: #020610bf; }
+.landing dialog button { float: right; padding: 0 10px; }
+.landing dialog h2 { font-weight: 600; font-size: 21px; line-height: 42px; }
+.landing dialog p { margin-block: 12px; color: #bccbdd; }
+@media (max-width: 850px) {
+  .landing main { flex-direction: column; justify-content: center; padding-block: 48px 78px; }
+  .landing .intro { width: min(100%, 510px); }
+  .landing h1 { font-size: clamp(38px, 11.6vw, 68px); margin-block: 18px; }
+  .landing .laptop { position: static; width: min(120%, 610px); max-width: none; margin-top: 12px; }
+  .landing .ask { right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); padding: 12px 18px; }
+}
+@media (max-width: 540px) {
+  .landing header .shell { height: 68px; width: 92%; }
+  .landing .brand { width: 26vw; }
+  .landing nav { gap: 3.5vw; font-size: 14px; }
+  .landing nav svg { display: none; }
+  .landing .login { padding-inline: 12px; min-height: 38px; }
+  .landing .detail { font-size: 15px; }
+  .landing .start { margin-top: 22px; padding: 12px 18px; }
 }

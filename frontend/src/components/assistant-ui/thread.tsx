@@ -1,157 +1,262 @@
+import { useRef, useState } from "react";
 import {
-  ComposerPrimitive,
+  ActionBarPrimitive as Actions,
+  BranchPickerPrimitive as Branch,
+  ComposerPrimitive as Draft,
   ErrorPrimitive,
+  MessagePrimitive as Message,
+  ThreadPrimitive as Chat,
+  useAui,
   useAuiState,
-  MessagePrimitive,
-  ThreadPrimitive,
+  WebSpeechDictationAdapter,
 } from "@assistant-ui/react";
-
 import { StreamdownTextPrimitive } from "@assistant-ui/react-streamdown";
-
-import { ArrowUp, Square } from "lucide-react";
-
+import {
+  ArrowUp,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  Mic,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Square,
+  SquarePen,
+  Volume2,
+} from "lucide-react";
 import { AlbusLogo } from "@/components/branding/albus-logo";
+import "./thread.css";
 
-function UserMessage() {
+function Composer() {
+  const aui = useAui();
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState("");
+  const running = useAuiState((s) => s.thread.isRunning);
+  const listening = useAuiState((s) => s.composer.dictation != null);
+
+  async function insertFile(file: File) {
+    setError("");
+    if (file.size > 128000 || !/\.(txt|md|csv|json)$/i.test(file.name)) {
+      setError("Choose a small TXT, Markdown, CSV or JSON file.");
+      return;
+    }
+    const composer = aui.composer();
+    try {
+      const content = await file.text();
+      const text = [composer.getState().text, file.name + "\n" + content]
+        .filter(Boolean)
+        .join("\n\n");
+      if (text.length > 32000 || text.includes("\0")) {
+        setError(
+          "Use plain text and keep the entire message within 32,000 characters.",
+        );
+        return;
+      }
+      composer.setText(text);
+    } catch {
+      setError("Couldn’t read that file. Try pasting its text instead.");
+    }
+  }
+
   return (
-    <MessagePrimitive.Root
-      className="flex justify-end py-3"
-    >
-      <div
-        className="
-          max-w-[80%] rounded-2xl
-          bg-zinc-800 px-5 py-3
-          text-zinc-100 whitespace-pre-wrap
-        "
-      >
-        <MessagePrimitive.Parts />
+    <Draft.Root className="chat-composer">
+      {error && <p role="alert">{error}</p>}
+      <div className="entry">
+        <input
+          type="file"
+          hidden
+          ref={input}
+          accept=".txt,.md,.csv,.json"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void insertFile(file);
+          }}
+        />
+        <button
+          type="button"
+          title="Insert text from a file"
+          aria-label="Insert text from a file"
+          onClick={() => input.current?.click()}
+        >
+          <Plus size={21} />
+        </button>
+        <Draft.Input
+          rows={1}
+          autoFocus
+          placeholder="Ask Albus anything"
+          aria-label="Message Albus"
+        />
+        {running ? (
+          <Draft.Cancel className="primary" aria-label="Stop response">
+            <Square size={14} fill="currentColor" />
+          </Draft.Cancel>
+        ) : listening ? (
+          <Draft.StopDictation className="primary" aria-label="Stop dictation">
+            <Square size={14} fill="currentColor" />
+          </Draft.StopDictation>
+        ) : (
+          <>
+            {WebSpeechDictationAdapter.isSupported() && (
+              <Draft.Dictate title="Dictate" aria-label="Dictate">
+                <Mic size={19} />
+              </Draft.Dictate>
+            )}
+            <Draft.Send className="primary" aria-label="Send message">
+              <ArrowUp size={21} />
+            </Draft.Send>
+          </>
+        )}
       </div>
-    </MessagePrimitive.Root>
+    </Draft.Root>
   );
 }
 
-function AssistantMessage() {
+function MessageActions({ user }: { user: boolean }) {
+  const copied = useAuiState((s) => s.message.isCopied);
   return (
-    <MessagePrimitive.Root
-      className="flex items-start gap-4 py-5"
-    >
-      <div aria-hidden="true" className="shrink-0">
-        <AlbusLogo variant="icon" theme="dark" className="size-10" />
-      </div>
+    <div className="message-tools">
+      <Branch.Root hideWhenSingleBranch>
+        <Branch.Previous aria-label="Previous version">
+          <ChevronLeft />
+        </Branch.Previous>
+        <Branch.Number /> / <Branch.Count />
+        <Branch.Next aria-label="Next version">
+          <ChevronRight />
+        </Branch.Next>
+      </Branch.Root>
+      <Actions.Root hideWhenRunning>
+        <Actions.Copy title="Copy" aria-label="Copy">
+          {copied ? <Check className="copied" /> : <Copy />}
+        </Actions.Copy>
+        {user ? (
+          <Actions.Edit title="Edit" aria-label="Edit">
+            <Pencil />
+          </Actions.Edit>
+        ) : (
+          <>
+            <Actions.Reload title="Regenerate" aria-label="Regenerate">
+              <RefreshCw />
+            </Actions.Reload>
+            <Actions.Speak title="Read aloud" aria-label="Read aloud">
+              <Volume2 />
+            </Actions.Speak>
+            <Actions.StopSpeaking
+              title="Stop reading"
+              aria-label="Stop reading"
+            >
+              <Square />
+            </Actions.StopSpeaking>
+            <Actions.ExportMarkdown
+              title="Download Markdown"
+              aria-label="Download Markdown"
+            >
+              <Download />
+            </Actions.ExportMarkdown>
+          </>
+        )}
+      </Actions.Root>
+    </div>
+  );
+}
 
-      <div className="min-w-0 flex-1">
-        <div className="mb-2 font-semibold">
-          Albus
-        </div>
-
-        <div className="whitespace-pre-wrap leading-7">
-          <div className="leading-7">
-            <MessagePrimitive.Parts>
-              {({ part }) =>
-                part.type === "text" ? <StreamdownTextPrimitive /> : null
-              }
-            </MessagePrimitive.Parts>
-          </div>
-          <MessagePrimitive.Error>
-            <ErrorPrimitive.Root role="alert" className="mt-2 text-sm text-red-400">
-              <ErrorPrimitive.Message />
-            </ErrorPrimitive.Root>
-          </MessagePrimitive.Error>
-        </div>
+function EditMessage() {
+  return (
+    <Draft.Root className="chat-edit">
+      <Draft.Input autoFocus aria-label="Edit message" />
+      <div>
+        <Draft.Cancel>Cancel</Draft.Cancel>
+        <Draft.Send className="primary">Send</Draft.Send>
       </div>
-    </MessagePrimitive.Root>
+    </Draft.Root>
+  );
+}
+
+function Reply() {
+  const waiting = useAuiState(
+    (s) => s.message.status?.type === "running" && !s.message.content.length,
+  );
+  return (
+    <Message.Root className="turn">
+      {waiting && (
+        <span className="waiting" role="status">
+          Thinking…
+        </span>
+      )}
+      <div className="answer">
+        <Message.Parts>
+          {({ part }) =>
+            part.type === "text" ? <StreamdownTextPrimitive /> : null
+          }
+        </Message.Parts>
+      </div>
+      <Message.Error>
+        <ErrorPrimitive.Root role="alert">
+          <ErrorPrimitive.Message />
+        </ErrorPrimitive.Root>
+      </Message.Error>
+      <MessageActions user={false} />
+    </Message.Root>
   );
 }
 
 export function Thread() {
-  const running = useAuiState((state) => state.thread.isRunning);
+  const empty = useAuiState((s) => s.thread.isEmpty);
+  const running = useAuiState((s) => s.thread.isRunning);
+  const aui = useAui();
   return (
-    <ThreadPrimitive.Root
-      className="flex h-full flex-col"
-    >
-      <ThreadPrimitive.Viewport
-        className="min-h-0 flex-1 overflow-y-auto"
-      >
-        <div className="mx-auto max-w-3xl px-6 py-8">
-          <ThreadPrimitive.Empty>
-            <div
-              className="
-                flex flex-col items-center
-                justify-center pt-32 text-center
-              "
-            >
-              <AlbusLogo
-              variant="icon"
-              theme="dark"
-              className="mb-6 size-24"
-            />
-
-            <h1 className="text-3xl font-semibold">
-                How can I help you today?
-              </h1>
-
-              <p className="mt-3 text-zinc-400">
-                Explore ideas, solve problems and build
-                intelligent applications with Albus.
-              </p>
-            </div>
-          </ThreadPrimitive.Empty>
-
-          <ThreadPrimitive.Messages>
-            {({ message }) =>
-              message.role === "user" ? (
-                <UserMessage />
-              ) : (
-                <AssistantMessage />
-              )
-            }
-          </ThreadPrimitive.Messages>
-        </div>
-      </ThreadPrimitive.Viewport>
-
-      <div className="mx-auto w-full max-w-3xl px-6 pb-6">
-        <ComposerPrimitive.Root
-          className="
-            flex items-end gap-3 rounded-2xl
-            border border-zinc-700 bg-zinc-900 p-3
-          "
+    <Chat.Root className="albus-chat dark">
+      <header>
+        <a
+          href="#overview"
+          aria-label="Back to Albus overview"
+          title="Back to overview"
         >
-          <ComposerPrimitive.Input
-            placeholder="Ask Albus anything..."
-            className="
-              max-h-48 min-h-10 flex-1 resize-none
-              bg-transparent px-2 py-2
-              text-zinc-100 outline-none
-              placeholder:text-zinc-500
-            "
-          />
-
-          {running ? (
-            <ComposerPrimitive.Cancel
-              aria-label="Stop response"
-              className="flex size-10 items-center justify-center rounded-xl bg-violet-600 text-white hover:bg-violet-500"
-            >
-              <Square size={16} fill="currentColor" />
-            </ComposerPrimitive.Cancel>
-          ) : (
-            <ComposerPrimitive.Send
-              aria-label="Send message"
-              className="
-                flex size-10 items-center justify-center
-                rounded-xl bg-violet-600 text-white
-                hover:bg-violet-500
-                disabled:opacity-40
-              "
-            >
-              <ArrowUp size={20} />
-            </ComposerPrimitive.Send>
-          )}
-        </ComposerPrimitive.Root>
-
-        <p className="mt-3 text-center text-xs text-zinc-500">
-          Albus can make mistakes. Verify important information.
-        </p>
-      </div>
-    </ThreadPrimitive.Root>
+          <AlbusLogo variant="banner" className="w-28" />
+        </a>
+        {!empty && (
+          <button
+            disabled={running}
+            onClick={() => aui.threads().switchToNewThread()}
+          >
+            <SquarePen size={17} /> New chat
+          </button>
+        )}
+      </header>
+      {empty ? (
+        <main className="welcome">
+          <AlbusLogo className="size-16" />
+          <h1>Where should we begin?</h1>
+          <Composer />
+        </main>
+      ) : (
+        <Chat.Viewport className="conversation" role="main">
+          <Chat.Messages>
+            {({ message }) => {
+              if (message.composer.isEditing) return <EditMessage />;
+              if (message.role !== "user") return <Reply />;
+              return (
+                <Message.Root className="turn user-turn">
+                  <div className="bubble">
+                    <Message.Parts />
+                  </div>
+                  <MessageActions user />
+                </Message.Root>
+              );
+            }}
+          </Chat.Messages>
+          <Chat.ViewportFooter className="thread-footer">
+            <Chat.ScrollToBottom aria-label="Scroll to latest">
+              <ChevronDown size={19} />
+            </Chat.ScrollToBottom>
+            <Composer />
+            <p>Albus can make mistakes. Check important information.</p>
+          </Chat.ViewportFooter>
+        </Chat.Viewport>
+      )}
+    </Chat.Root>
   );
 }
