@@ -1,0 +1,35 @@
+---
+title: "Agents and subagents"
+description: "Decide when to specialise an agent and what to pass across a delegation boundary."
+---
+
+An **agent** combines a model, instructions and a set of permitted actions. A **subagent** is an agent invoked by another workflow for a narrower assignment. The same implementation can serve either role.
+
+## Inspect the current entry point
+
+The implementation lives under `albus/agents/subagents/conversation_agent/`. FastAPI currently calls it directly. A directory named `subagents` or a configured `albus_lead` profile alone does not establish automatic routing.
+
+| File | Responsibility |
+| --- | --- |
+| `conversation_agent.py` | Construction, middleware and async execution |
+| `prompt.py` | Baseline system instructions |
+| `AGENTS.md` | Role, constraints and project context |
+| `SKILLS.md` | Procedures and examples for recurring tasks |
+
+## Design a delegation contract
+
+Imagine a planned lead agent receives “Choose a search strategy and plan the release.” Give a research specialist the constraints and a precise comparison task. Pass the resulting decision to a planner. Keep the original user request with the coordinator so it can check whether the final response answers both parts.
+
+This illustrative handoff is an application design, separate from the current HTTP request schema.
+
+```json
+{
+  "task": "Compare search strategies",
+  "constraints": ["20000 documents", "exact product codes"],
+  "return": ["recommendation", "tradeoffs", "unresolved questions"]
+}
+```
+
+## When to keep one agent
+
+If the only difference is the output layout, start with a [skill](/concepts/skills). Introduce a separate agent when a task needs independent tool permissions, context, model selection or evaluation. Each handoff adds latency and another opportunity to lose a constraint.

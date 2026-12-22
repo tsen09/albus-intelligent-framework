@@ -1,0 +1,16 @@
+{
+  "title": "Core Concepts",
+  "defaultOpen": true,
+  "pages": [
+    "architecture",
+    "ai-harness",
+    "agents-and-subagents",
+    "agent-orchestration",
+    "models-and-providers",
+    "tools",
+    "skills",
+    "memory",
+    "context-management",
+    "streaming"
+  ]
+}

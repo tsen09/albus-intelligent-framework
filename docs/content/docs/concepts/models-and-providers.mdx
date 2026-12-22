@@ -1,0 +1,43 @@
+---
+title: "Models and providers"
+description: "Trace how provider credentials, model profiles and the active model interact."
+---
+
+A **provider** supplies the connection to a model service. A **model** is the selected inference target. A **profile** groups a provider, model identifier and generation settings under a reusable name.
+
+## Follow the configuration
+
+Read these tables in `backend/config/base.toml`, then check the environment overrides.
+
+| Table | Meaning |
+| --- | --- |
+| `[llm.providers.openrouter]` | Provider endpoint and key variable |
+| `[llm.profiles.router_mini]` | Named model selection and output token budget |
+| `[agents.conversation_agent]` | Agent enablement, selected profile and execution limits |
+
+<Callout title="Check the constructor">
+The current conversation implementation constructs `ChatOpenRouter` with an explicit model identifier when no model is supplied. Changing the profile alone may leave the live model unchanged. The API startup path also checks `OPENROUTER_API_KEY`.
+</Callout>
+
+## Swap a model in Python
+
+The agent accepts a LangChain `BaseChatModel`. In a standalone experiment, pass the model directly. Replace the model variable with a valid OpenRouter model ID through your local environment.
+
+```python
+import os
+from langchain_openrouter import ChatOpenRouter
+from albus.agents.subagents.conversation_agent.conversation_agent import ConversationAgent
+
+model = ChatOpenRouter(
+    model=os.environ["EXPERIMENT_MODEL"],
+    api_key=os.environ["OPENROUTER_API_KEY"],
+    max_tokens=1024,
+)
+agent = ConversationAgent(model=model, search_limit=0)
+```
+
+`EXPERIMENT_MODEL` is local to this example. This code does not change the FastAPI worker. To adopt another provider there, update startup checks and model creation together.
+
+## Compare fairly
+
+Use the same questions, instructions, history and tool permissions. Record response quality, time to first text, total time and failures. Include a question with insufficient evidence to check whether the model invents catalogue details.

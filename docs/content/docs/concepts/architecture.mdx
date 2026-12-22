@@ -1,0 +1,31 @@
+---
+title: "Architecture"
+description: "Follow a chat turn across the browser, FastAPI, the agent runtime and the model provider."
+---
+
+## Trace one request
+
+A developer asks which index to use for exact product codes. Four boundaries determine what happens next.
+
+1. **React and assistant-ui** collect the active thread. The runtime builds a bounded list of text messages and chooses JSON or streaming.
+2. **FastAPI** validates the request. The chat route separates the latest question from previous turns and assigns a request ID.
+3. **The harness** converts the question into a human message, combines it with the supplied history and runs a LangChain agent. The model may request a permitted tool.
+4. **The response adapter** returns a complete assistant message or frames the public events as a stream. The UI accumulates text and renders Markdown.
+
+## Find the owner of a change
+
+| Change | Start here |
+| --- | --- |
+| Composer or message layout | `frontend/src/components/assistant-ui/thread.tsx` |
+| History trimming | `frontend/src/runtimes/albus-runtime.tsx` |
+| Network parsing | `frontend/src/services/chat-service.ts` |
+| Input validation | `backend/app/schemas/chat/` |
+| Agent startup and HTTP errors | `backend/app/api/v1/chat.py` |
+| Model, instructions and tools | `backend/packages/albus-harness/src/albus/` |
+| Shared settings and logging | `backend/packages/albus-shared/src/albus/shared/` |
+
+## Separate current and planned behaviour
+
+The chat implementation builds a conversation agent per worker and accepts history from the caller. The broader design adds authenticated routing, externally stored state and isolated execution. Before offering shared conversations, verify ownership and resource access independently on every read. An ID alone supplies no proof of access.
+
+For a concrete walkthrough, compare the [JSON request](/first-conversation) with the [streaming version](/concepts/streaming).

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Albus | Install the backend and the Vite reference client.
+# Albus | Install the backend, Vite reference client and Fumadocs.
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,7 +22,7 @@ for file in pyproject.toml packages/albus-shared/pyproject.toml packages/albus-h
         exit 1
     fi
 done
-# Install both services by default, even before a root .env exists.
+# Install all three services by default, even before a root .env exists.
 # An explicit shell override supports Python-only installations.
 FRONTEND_DIR="$PROJECT_ROOT/frontend"
 case "${ALBUS_FRONTEND__ENABLED:-true}" in
@@ -58,6 +58,12 @@ NODE
 
 if [[ "$install_ui" == true ]]; then
     check_frontend
+    for file in package.json package-lock.json next.config.mjs; do
+        if [[ ! -f "$PROJECT_ROOT/docs/$file" ]]; then
+            log_error "Missing docs/$file. Restore the Albus documentation directory."
+            exit 1
+        fi
+    done
 fi
 
 print_section "2. Preparing uv and Python 3.13"
@@ -147,8 +153,17 @@ if [[ "$install_ui" == true ]]; then
         npm run build
     )
     log_success "Frontend dependencies installed and build verified."
+
+    print_section "7. Installing and building the documentation"
+    (
+        cd "$PROJECT_ROOT/docs"
+        npm ci --include=dev --include=optional --engine-strict --no-fund
+        NEXT_TELEMETRY_DISABLED=1 npm run build
+        [[ -f .next/BUILD_ID ]] || { log_error "Missing docs build output."; exit 1; }
+    )
+    log_success "Fumadocs installed and built for /docs."
 else
-    log_info "Skipped frontend installation. Use ALBUS_FRONTEND__ENABLED=false when running."
+    log_info "Skipped frontend and documentation installation. Use ALBUS_FRONTEND__ENABLED=false when running."
 fi
 
 log_info "Set ENV in the root .env or process environment, then run ./albus.sh run."

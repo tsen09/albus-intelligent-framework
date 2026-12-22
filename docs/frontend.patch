@@ -1,0 +1,28 @@
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -8,6 +8,7 @@
+ import "./landing.css";
+ 
+ const repository = "https://github.com/tsen09/albus-intelligent-framework";
++const docsUrl = import.meta.env.VITE_DOCS_URL || (import.meta.env.DEV ? "http://127.0.0.1:3001/docs" : "/docs");
+ const loginUrl = import.meta.env.VITE_LOGIN_URL?.trim();
+ 
+ function Landing() {
+@@ -19,7 +20,7 @@
+         <div className="shell">
+           <AlbusLogo variant="banner" className="brand" />
+           <nav aria-label="Main">
+-            <a href={repository + "#documentation"}>Docs</a>
++            <a href={docsUrl}>Docs</a>
+             <a href={repository} target="_blank" rel="noopener noreferrer">
+               GitHub <ArrowUpRight size={16} aria-hidden />
+             </a>
+@@ -53,7 +54,7 @@
+             requirements into a release plan. Fork the app or bring Albus agents
+             into your own Python project.
+           </p>
+-          <a className="start" href={repository + "#quick-start"}>
++          <a className="start" href={docsUrl + "/quickstart"}>
+             Get started <ArrowRight size={18} aria-hidden />
+           </a>
+         </div>

@@ -1,0 +1,70 @@
+---
+title: "Environment configuration"
+description: "Resolve settings from TOML and environment variables, then inspect the values that affect chat."
+---
+
+## Select an environment
+
+Run `cp -n .env.example .env` from the repository root if you have no local file. Set `ENV` to `development`, `testing`, `staging` or `production`. Add `OPENROUTER_API_KEY` if the example omits it.
+
+| Variable | Purpose |
+| --- | --- |
+| `ALBUS_DATABASE__USERNAME` | PostgreSQL role used by Albus |
+| `ALBUS_DATABASE__PASSWORD` | Password for that role |
+| `OPENROUTER_API_KEY` | Required by the default live conversation agent |
+| `TAVILY_API_KEY` | Optional MCP web search |
+| `ALBUS_CONFIG_DIR` | Explicit directory containing TOML files |
+| `ALBUS_ENV_FILE` | Explicit dotenv file path |
+
+Keep credentials in the backend environment. Never put them in frontend variables, committed TOML files or documentation examples.
+
+## Understand precedence
+
+The settings loader merges `base.toml` with the selected environment file. Dotenv values override TOML, process variables override dotenv, and explicit settings overrides win last. A double underscore separates nested fields in environment names.
+
+The current checkout uses `backend/config/`. Some repository layouts use `backend/config/global/`. Locate the active files before editing.
+
+```bash
+find backend/config -name development.toml
+```
+
+For a custom directory, set `ALBUS_CONFIG_DIR` to its absolute path in your shell before launch. Merge the following keys into existing TOML tables. Duplicate table headers in one file are invalid.
+
+```toml
+[database]
+host = "localhost"
+name = "albus_dev"
+
+[llm]
+allow_remote = true
+
+[agents.conversation_agent]
+enabled = true
+model_profile = "router_mini"
+execution_timeout_seconds = 90
+max_tool_calls = 2
+```
+
+## Verify the resolved configuration
+
+From the repository root, run this check in a subshell so your working directory stays unchanged.
+
+```bash
+(
+  cd backend
+  uv run --env-file ../.env python - <<'PY'
+import os
+from albus.shared.config import get_settings
+
+settings = get_settings()
+print("Environment:", settings.environment)
+print("Remote calls:", settings.llm.allow_remote)
+print("Conversation:", settings.agents.get("conversation_agent"))
+print("Key present:", bool(os.getenv("OPENROUTER_API_KEY", "").strip()))
+PY
+)
+```
+
+The settings loader checks provider keys for every enabled agent. A missing OpenRouter key can surface first as an error for `albus_lead` because development selects the same provider for both agents.
+
+If the agent reports `enabled=False`, check the selected environment and process overrides. Remote access alone cannot enable a disabled agent. Restart after changes.

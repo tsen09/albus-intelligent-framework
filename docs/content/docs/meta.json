@@ -1,0 +1,13 @@
+{
+  "pages": [
+    "---Getting Started---",
+    "index",
+    "quickstart",
+    "installation",
+    "environment",
+    "running",
+    "first-conversation",
+    "first-agent",
+    "concepts"
+  ]
+}

@@ -1,0 +1,31 @@
+---
+title: "Overview"
+description: "Build a multi-user AI application with a React chat interface, a Python backend and reusable agents."
+---
+
+Albus gives you two starting points. Run the full application to talk to an agent, or import the Python packages to build a specialist for an existing service.
+
+<Cards>
+  <Card title="Run Albus locally" href="/quickstart" description="Start the UI and API, then verify a real reply." />
+  <Card title="Build your first agent" href="/first-agent" description="Create a planning assistant and test it without a model key." />
+  <Card title="Trace a request" href="/concepts/architecture" description="Follow one message from React to the model and back." />
+  <Card title="Stream a response" href="/concepts/streaming" description="Consume text, tool activity and completion events." />
+</Cards>
+
+## What can you build?
+
+Suppose you need a search assistant for 20,000 product documents. Some queries contain exact part numbers. Others describe a problem in everyday language. Start by asking Albus to compare search strategies. Then give an agent a repeatable procedure for turning the decision into a release plan.
+
+Throughout these guides, you will use this example to decide which facts belong in a prompt, which require a tool and which should survive the current conversation.
+
+## Choose what to reuse
+
+| Starting point | What you keep | What you supply |
+| --- | --- | --- |
+| Full application | Chat UI, FastAPI routes and conversation agent | Database settings, model access and your use case |
+| `albus-harness` | Agent implementation, instructions and tool integration | A calling application and per-turn history |
+| `albus-shared` | Configuration, logging, exceptions and database utilities | Your own application logic |
+
+<Callout title="Development status">
+These guides follow the conversation implementation in the Albus 0.3.0 backend. Research and application planning are useful agent roles. The current chat route calls the conversation agent directly. Automatic delegation, durable cross-session memory and production isolation are design goals.
+</Callout>

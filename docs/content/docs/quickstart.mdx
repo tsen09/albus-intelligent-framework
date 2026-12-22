@@ -1,0 +1,46 @@
+---
+title: "Quickstart"
+description: "Start a development instance and verify the API, model connection and chat interface separately."
+---
+
+Have Bash, Git, curl, Python 3.13+, uv, Node.js with npm, and a PostgreSQL database ready. For a live reply you also need an OpenRouter key. See [Installation](/installation) for prerequisites or [build an agent offline](/first-agent) to skip the live service.
+
+## 1. Install the application
+
+```bash
+git clone https://github.com/tsen09/albus-intelligent-framework.git
+cd albus-intelligent-framework
+./albus.sh setup
+cp -n .env.example .env
+```
+
+## 2. Configure local access
+
+Edit the existing entries in the root `.env` and add missing ones. Replace each placeholder. The default development database is `albus_dev` on `localhost:5432`.
+
+```dotenv
+ENV=development
+ALBUS_DATABASE__USERNAME=your_local_role
+ALBUS_DATABASE__PASSWORD=your_local_password
+OPENROUTER_API_KEY=your_openrouter_key
+```
+
+Leave `TAVILY_API_KEY` empty for this test. Check [Environment configuration](/environment) if your database or agent settings differ.
+
+## 3. Run and verify
+
+```bash
+./albus.sh run
+```
+
+Leave the process running. From another terminal, check the service.
+
+```bash
+curl -fsS http://127.0.0.1:8000/health
+```
+
+Look for `"status":"healthy"`, allowing for whitespace. Open [Albus Chat](http://127.0.0.1:3000/#chat) and ask:
+
+> What is the difference between albus-shared and albus-harness?
+
+A complete reply checks the model path too. If the health check succeeds but chat fails, see [Running Albus](/running#diagnose-a-failed-request).

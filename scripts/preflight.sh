@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Albus | Development and CI checks for the Python backend and Vite client.
+# Albus | Development and CI checks for the Python backend, Vite client and Fumadocs.
 # Run in a trusted checkout. Tests and npm scripts execute project code.
 set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -7,20 +7,23 @@ ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT"
 BACKEND="$ROOT/backend"
 FRONTEND="$ROOT/frontend"
+DOCS="$ROOT/docs"
 BIN="$BACKEND/.venv/bin"
 PY="$BIN/python"
 
 usage() {
     cat <<'HELP'
 Usage: bash scripts/preflight.sh [options]
-  --backend-only    Skip the frontend
-  --frontend-only   Skip backend checks (repository checks still run)
+  --backend-only    Check the Python backend
+  --frontend-only   Check the Vite client
+  --docs-only       Check the Fumadocs project
+                    Repository checks always run
   --offline         Skip registry audits and request offline tool operation
   --coverage        Run pytest with pytest-cov and a terminal coverage report
   --fail-fast       Stop after the first failed check
   -h, --help        Show help
 
-Default: check both services, scripts, tracked secrets and workflow security.
+Default: check all three services, scripts, tracked secrets and workflow security.
 ALBUS_FRONTEND__ENABLED=false selects backend-only unless a scope flag is used.
 No server startup, package installation or automatic fixes. Builds and tests
 can write generated files. Registry audits send dependency metadata externally.
@@ -28,14 +31,14 @@ Use an isolated test database. ENV defaults to testing for backend tests.
 Exit: 0 selected checks passed, 1 checks failed, 2 invalid invocation.
 HELP
 }
-scope=both
+scope=all
 offline=false
 coverage=false
 fast=false
 for arg in "$@"; do
     case "$arg" in
-        --backend-only|--frontend-only)
-            if [[ "$scope" != both && "$scope" != "$arg" ]]; then
+        --backend-only|--frontend-only|--docs-only)
+            if [[ "$scope" != all && "$scope" != "$arg" ]]; then
                 echo "Choose only one scope." >&2; exit 2
             fi
             scope="$arg" ;;
@@ -46,14 +49,14 @@ for arg in "$@"; do
         *) echo "Unknown argument: $arg" >&2; usage >&2; exit 2 ;;
     esac
 done
-if [[ "$scope" == both ]]; then
+if [[ "$scope" == all ]]; then
     case "${ALBUS_FRONTEND__ENABLED:-true}" in
         false|False|FALSE|0) scope=--backend-only ;;
         true|True|TRUE|1) ;;
         *) echo 'Invalid ALBUS_FRONTEND__ENABLED.' >&2; exit 2 ;;
     esac
 fi
-if [[ "$scope" == --frontend-only && "$coverage" == true ]]; then
+if [[ "$scope" == --*-only && "$scope" != --backend-only && "$coverage" == true ]]; then
     echo '--coverage requires backend checks.' >&2; exit 2
 fi
 
@@ -124,7 +127,7 @@ else
     skip "ShellCheck unavailable"
 fi
 
-if [[ "$scope" != --frontend-only ]]; then
+if [[ "$scope" == all || "$scope" == --backend-only ]]; then
     print_section "Backend installation and configuration"
     check "Backend manifests" require_files backend/pyproject.toml backend/uv.lock \
         backend/packages/albus-shared/pyproject.toml backend/packages/albus-harness/pyproject.toml
@@ -209,7 +212,7 @@ fi
 # Dry-run in a disposable directory. Use a separate copy of the manifests
 # so npm ci cannot clean the developer's node_modules.
 check_npm_lock() (
-    cd "$FRONTEND" || exit 1
+    cd "$1" || exit 1
     local tmp lock=package-lock.json
     if [[ -f npm-shrinkwrap.json ]]; then lock=npm-shrinkwrap.json; fi
     require_files package.json "$lock" || exit 1
@@ -225,13 +228,13 @@ has_script() {
     at "$FRONTEND" node -e 'process.exit(require("./package.json").scripts?.[process.argv[1]] ? 0 : 1)' "$1"
 }
 run_script() { at "$FRONTEND" env CI=true npm run "$1"; }
-if [[ "$scope" != --backend-only ]]; then
+if [[ "$scope" == all || "$scope" == --frontend-only ]]; then
     print_section "Frontend dependencies, quality and build"
     check "Frontend manifest" require_files frontend/package.json
     check "Node.js" node --version
     check "npm" npm --version
     if [[ -f "$FRONTEND/package.json" ]] && command -v node >/dev/null && command -v npm >/dev/null; then
-        check "npm lockfile consistency" check_npm_lock
+        check "npm lockfile consistency" check_npm_lock "$FRONTEND"
         check "Installed npm dependencies" at "$FRONTEND" npm ls --depth=0 --include=dev
         check "Local Vite entry point" at "$FRONTEND" node node_modules/vite/bin/vite.js --version
         check "React and assistant-ui" at "$FRONTEND" node -e \
@@ -252,6 +255,44 @@ if [[ "$scope" != --backend-only ]]; then
         fi
     else
         skip "Frontend checks requiring Node.js, npm and package.json"
+    fi
+fi
+
+if [[ "$scope" == all || "$scope" == --docs-only ]]; then
+    print_section "Fumadocs dependencies, content and build"
+    check "Documentation project" require_files docs/package.json docs/package-lock.json \
+        docs/next.config.mjs docs/source.config.ts docs/app/layout.tsx \
+        'docs/app/[[...slug]]/page.tsx' docs/app/search/route.ts docs/content/docs/index.mdx
+    check "Docs Node.js" node --version
+    check "Docs npm" npm --version
+    if [[ -f "$DOCS/package.json" ]] && command -v node >/dev/null && command -v npm >/dev/null; then
+        check "Docs lockfile consistency" check_npm_lock "$DOCS"
+        check "Installed docs dependencies" at "$DOCS" npm ls --depth=0 --include=dev
+        check "Next.js entry point" at "$DOCS" node node_modules/next/dist/bin/next --version
+        check "Documentation navigation" at "$DOCS" node --input-type=module - <<'NODE'
+import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+function checkPages(dir) {
+    const meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8"));
+    if (!Array.isArray(meta.pages) || !meta.pages.length) throw Error("Missing pages in " + dir);
+    for (const entry of meta.pages) {
+        if (entry.startsWith("---") || entry === "...") continue;
+        const path = join(dir, entry);
+        if (existsSync(join(path, "meta.json"))) checkPages(path);
+        else if (!existsSync(path + ".mdx") && !existsSync(path + ".md")) {
+            throw Error("No page for sidebar entry " + path);
+        }
+    }
+}
+checkPages("content/docs");
+NODE
+        check "Fumadocs production build" at "$DOCS" env CI=true NEXT_TELEMETRY_DISABLED=1 npm run build
+        check "Documentation build output" require_files docs/.next/BUILD_ID
+        if [[ "$offline" == true ]]; then skip "Docs npm registry audit (offline)"
+        else check "Docs npm dependency audit" at "$DOCS" npm audit --include=dev
+        fi
+    else
+        skip "Documentation checks requiring Node.js, npm and package.json"
     fi
 fi
 

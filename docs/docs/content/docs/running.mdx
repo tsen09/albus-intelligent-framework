@@ -1,0 +1,44 @@
+---
+title: "Running Albus"
+description: "Start the development stack and isolate a failed request."
+---
+
+## Start the processes
+
+From the repository root, after [configuration](/environment), run:
+
+```bash
+./albus.sh run
+```
+
+The launcher reads the selected environment. Vite proxies `/api` requests to FastAPI. Use the actual addresses printed by your launcher if you changed either port.
+
+| Check | Default address | What success establishes |
+| --- | --- | --- |
+| Browser | [Landing page](http://127.0.0.1:3000/) | Vite serves the frontend |
+| Service | [Health](http://127.0.0.1:8000/health) | FastAPI can respond |
+| Schema | [Interactive API](http://127.0.0.1:8000/docs) | Routes and validation schemas are available |
+| Model | [First conversation](/first-conversation) | The agent can complete a turn |
+
+## Diagnose a failed request
+
+Use the JSON endpoint first to see the HTTP status alongside the reply.
+
+```bash
+curl -i http://127.0.0.1:8000/api/v1/chat \
+  -H 'Content-Type: application/json' \
+  -d '{"messages":[{"role":"user","content":"Who are you?"}]}'
+```
+
+| Symptom | Next check |
+| --- | --- |
+| Connection refused | Confirm the process is running on the expected host and port. |
+| HTTP 422 | Verify nonblank content, allowed roles and a final user message. |
+| HTTP 503 | Check the agent enable flag, remote access, OpenRouter key and startup logs. |
+| HTTP 502 | Check model availability and provider errors in backend logs. |
+| HTTP 504 | Compare provider latency with the agent deadline. |
+| JSON works but chat stalls | Inspect the [event stream](/concepts/streaming) and proxy buffering. |
+
+## Stop and restart
+
+Press Ctrl+C in the launcher terminal. Restart after changing credentials, agent instructions or model settings. Run `./albus.sh --help` to check available flags.
