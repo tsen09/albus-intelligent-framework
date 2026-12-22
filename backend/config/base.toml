@@ -91,7 +91,7 @@ max_tool_calls = 10
 execution_timeout_seconds = 180
 
 [agents.conversation_agent]
-enabled = false
+enabled = true
 model_profile = "router_mini"
 streaming_enabled = true
 max_tool_calls = 3

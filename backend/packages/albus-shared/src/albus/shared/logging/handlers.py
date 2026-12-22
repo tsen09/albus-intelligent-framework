@@ -137,7 +137,7 @@ class ModuleFileRouter(logging.Handler):
 
                 filename = (
                     self.config.log_dir
-                    / f"{module_name}.log"
+                    / ("backend.logs" if module_name == "backend" else f"{module_name}.log")
                 )
 
                 handler = GzipTimedRotatingFileHandler(
