@@ -6,6 +6,8 @@ import {
   ThreadPrimitive,
 } from "@assistant-ui/react";
 
+import { StreamdownTextPrimitive } from "@assistant-ui/react-streamdown";
+
 import { ArrowUp, Square } from "lucide-react";
 
 import { AlbusLogo } from "@/components/branding/albus-logo";
@@ -43,7 +45,13 @@ function AssistantMessage() {
         </div>
 
         <div className="whitespace-pre-wrap leading-7">
-          <MessagePrimitive.Parts />
+          <div className="leading-7">
+            <MessagePrimitive.Parts>
+              {({ part }) =>
+                part.type === "text" ? <StreamdownTextPrimitive /> : null
+              }
+            </MessagePrimitive.Parts>
+          </div>
           <MessagePrimitive.Error>
             <ErrorPrimitive.Root role="alert" className="mt-2 text-sm text-red-400">
               <ErrorPrimitive.Message />
