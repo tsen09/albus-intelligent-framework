@@ -1,40 +1,42 @@
-"""Subagent configuration settings."""
+"""Runtime configuration for Albus subagents."""
 
-from pydantic import Field, PositiveInt, field_validator
+from pydantic import ConfigDict, Field, PositiveInt, field_validator
 
-from .base import AgentSettings, Name
+from .agent_settings import AgentSettings
+from .base import Name
+from .prompt_settings import PromptOverlay
 
 
 class SubagentSettings(AgentSettings):
-    """Configuration for a specialized subagent within Albus."""
+    """The agent constructor supplies the delegation description."""
 
-    # Subagent identity
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
     name: Name
-
-    description: str = Field(
-        min_length=1,
-        description="When the lead agent should delegate to this subagent.",
-    )
-
-    # Execution defaults
+    display_name: str | None = None
+    description: str | None = Field(default=None, exclude=True)
+    model_profile: Name
+    system_prompt: str | None = None
     max_turns: PositiveInt = 50
     execution_timeout_seconds: PositiveInt = 900
+    thinking_enabled: bool | None = None
+    reasoning_effort: str | None = None
+    tools: list[str] | None = None
+    disallowed_tools: list[str] | None = Field(default_factory=lambda: ["task"])
+    skills: list[str] | None = None
+    prompt_overlay: PromptOverlay = Field(default_factory=PromptOverlay)
 
-    # Prevent recursive delegation by default
-    disallowed_tools: list[str] | None = Field(
-        default_factory=lambda: ["task"],
-    )
-
-    @field_validator("description")
+    @field_validator("display_name")
     @classmethod
-    def _validate_description(cls, value: str) -> str:
-        """Validate and normalize the delegation description."""
+    def _validate_display_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not value.strip():
+            raise ValueError("display_name cannot be blank")
+        return value.strip()
 
-        cleaned = value.strip()
-
-        if not cleaned:
-            raise ValueError(
-                "Subagent description cannot be empty or whitespace-only."
-            )
-
-        return cleaned
+    @field_validator("tools", "disallowed_tools", "skills")
+    @classmethod
+    def _normalize_string_lists(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        return list(dict.fromkeys(item.strip() for item in value if item.strip()))
