@@ -36,5 +36,9 @@ level = "DEBUG"
 format = "development"
 file_enabled = true
 
-[agents.albus_lead]
+# ============================================================================
+# Agent assignments
+# ============================================================================
+
+[lead_agent]
 model_profile = "router_mini"

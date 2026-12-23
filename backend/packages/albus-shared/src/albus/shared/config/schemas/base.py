@@ -47,12 +47,3 @@ class LLMSettings(ConfigModel):
     max_retries: NonNegativeInt
     providers: dict[Name, ProviderSettings]
     profiles: dict[Name, ModelProfile]
-
-
-class AgentSettings(ConfigModel):
-    enabled: bool
-    model_profile: Name
-    streaming_enabled: bool
-    max_tool_calls: NonNegativeInt
-    execution_timeout_seconds: PositiveInt
-

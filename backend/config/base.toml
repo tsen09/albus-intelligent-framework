@@ -82,18 +82,37 @@ max_output_tokens = 4096
 # ============================================================================
 # Agent assignments
 # ============================================================================
-# Switch the whole profile to keep provider, model and credentials together.
-[agents.albus_lead]
+# ============================================================================
+# Lead Agent
+# ============================================================================
+
+[lead_agent]
 enabled = true
 model_profile = "anthropic_sonnet"
 streaming_enabled = true
 max_tool_calls = 10
+max_turns = 20
 execution_timeout_seconds = 180
 
-[agents.conversation_agent]
+subagents_enabled = true
+max_concurrent_subagents = 3
+
+
+# ============================================================================
+# Subagents
+# ============================================================================
+
+[subagents.conversation_agent]
+name = "conversation_agent"
+description = "Handles general conversations and provides guidance about Albus."
+
 enabled = true
 model_profile = "router_mini"
 streaming_enabled = true
+
 max_tool_calls = 3
+max_turns = 10
 execution_timeout_seconds = 90
+
+disallowed_tools = ["task"]
 
