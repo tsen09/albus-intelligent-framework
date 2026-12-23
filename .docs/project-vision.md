@@ -1,232 +1,117 @@
 # Albus — Project Vision
 
-## 1. Framework Vision
+> **A reusable backend for multi-agent AI applications.**
 
-Albus is envisioned as a reusable, modular Python backend framework that provides the foundational infrastructure required to build intelligent assistants and AI-powered applications.
+Albus is an open-source Python framework for building and running applications in which AI agents work together. Its core is the **agent harness**, the software that connects agents to models and tools, coordinates their work and tracks each request through to a result.
 
-The primary objective is to establish Albus as a **go-to backend infrastructure framework for intelligent assistants**, enabling developers to build new applications without repeatedly implementing common backend capabilities from scratch.
+Our goal is to let developers concentrate on the expertise their application needs. A finance team should be able to define how to reconcile sales figures. A legal team should be able to specify which contract changes require review. Both teams should be able to rely on the same backend to manage permissions, coordinate specialists, recover interrupted work and measure the quality and cost of an answer.
 
-Modern intelligent applications require more than model integrations or agent workflows. They also require reliable API infrastructure, database management, configuration, logging, authentication, authorization, observability, concurrency management, security, and other supporting services.
+## 1. Why Albus exists
 
-Albus aims to bring these capabilities together into a unified, reusable, and extensible framework.
+A prototype can answer a question with a single model call. Running that assistant for several users introduces a different set of engineering problems. Which parts of a conversation may a specialist see? What happens if a worker stops halfway through a report? Can an operator explain why a new agent version costs more and produces fewer acceptable answers?
 
-### Vision Statement
+These questions recur across business intelligence, legal research, software development and enterprise knowledge applications. When every project solves them independently, each team inherits its own implementation to test, secure and maintain.
 
-> To provide a reliable, modular, and reusable backend foundation for building intelligent assistants—allowing developers to focus on application-specific intelligence, workflows, and domain logic rather than reinventing backend infrastructure.
+Albus aims to make that work reusable. A team that improves how the harness handles a failed tool call should be able to share the fix with every application that uses it. Each application should retain control over what the tool can do and when a failure needs human attention.
 
-### Objectives
+## 2. How agents work together
 
-- Establish a centralized repository for reusable backend infrastructure and shared components.
-- Reduce development time and duplication across intelligent assistant projects.
-- Provide consistent implementation patterns, interfaces, and architectural standards.
-- Enable independent development and integration of framework modules.
-- Support different AI models, providers, databases, and application architectures.
-- Provide a foundation suitable for scalable, maintainable, and production-oriented applications.
-- Allow improvements to shared infrastructure to benefit every application consuming Albus.
+The Albus reference design separates three responsibilities.
 
-### Intended Outcome
+- **The Lead Agent** interprets the request, identifies missing information, delegates tasks and reviews the evidence before returning an answer.
+- **Specialist agents** perform bounded tasks. Each has instructions, permitted tools, a model profile and an expected result.
+- **The harness** runs the workflow. It passes each specialist the context it needs, applies execution limits, records outcomes and returns results to the next step.
 
-Albus should evolve into a framework that can be integrated into a new or existing Python application with minimal setup.
+A simple question may need only one agent. Delegation makes sense when work can proceed independently, requires different permissions or benefits from a separate review.
 
-A consuming application should be able to install Albus, configure the required components, and immediately leverage its foundational services without copying source code, modifying framework internals, or adopting unnecessary dependencies.
+### A finance workflow
 
-The application should remain responsible for its own business logic, domain knowledge, workflows, and unique intelligence.
+An analyst asks, *“Why did net invoiced sales fall last quarter?”*
 
----
+1. The Lead Agent confirms the comparison period and retrieves Finance’s approved definition of net invoiced sales.
+2. The harness runs two independent tasks in parallel. One specialist calculates the change by region. Another retrieves the overall change from the ledger. Both use approved read-only queries.
+3. The Lead Agent checks whether the regional changes add up to the ledger total. A discrepancy goes back to Finance for investigation.
+4. If the figures reconcile, the answer identifies each region’s contribution and cites the source figures. A claim about the underlying cause, such as customer churn, requires additional evidence.
 
-## 2. Core Principles
+The same coordination pattern could support a travel policy assistant. Specialists would retrieve the previous and current policies, and the review step would check effective dates, exceptions and citations. The policy team supplies the documents and review rules. The harness can reuse the mechanisms for delegation, access checks and result handling.
 
-Albus is guided by the following architectural and development principles.
+## 3. What belongs in the shared backend
 
-### 2.1 Reusability
+The following boundaries guide the target architecture. They also give contributors a way to decide where a new capability belongs.
 
-Components should be designed to be reused across multiple independent applications rather than being tightly coupled to a particular assistant, project, or domain.
+| Area | Albus provides the mechanism | Application teams define the rules |
+| --- | --- | --- |
+| Agent coordination | Route requests, schedule independent tasks and combine results. | Choose the specialists, task dependencies and review criteria. |
+| Models and tools | Connect providers, register tools and enforce budgets, deadlines and approvals. | Select approved models, grant tool permissions and identify sensitive actions. |
+| Conversations and privacy | Check workspace and thread access and isolate each user’s history and outputs. | Decide who can access each resource and how long records should be kept. |
+| Memory and context | Select relevant history, preserve citations and let users inspect or delete saved preferences. | Specify what an agent may remember, for what purpose and with whose consent. |
+| Organisational knowledge | Retrieve authorised sources and make versioned definitions available to agents. | Maintain trusted documents, business terms, formulas and their effective dates. |
+| Reliable execution | Queue work, save progress and resume interrupted tasks. | Identify safe retries, irreversible actions and escalation paths. |
+| Observability and evaluation | Trace runs and compare latency, failures, cost and quality across versions. | Supply representative test cases, acceptance criteria and operating budgets. |
 
-Common infrastructure should be implemented once, maintained centrally, and consumed wherever required.
+**A design test for contributors** — If two applications need the same behaviour but use different business rules, put the common mechanism in Albus and make the rules configurable. For example, the harness can pause a task for approval. The finance application decides who may release a report.
 
-### 2.2 Modularity
+## 4. Operating a shared runtime
 
-The framework should consist of logically separated modules with clearly defined responsibilities and interfaces.
+### Keep conversations and work separate
 
-Modules should be independently maintainable and, wherever practical, independently usable without requiring the entire framework.
+A **thread** holds a conversation. A **run** is one attempt to complete a request. A run can contain several **tasks**, each with its own status and result. This distinction lets an analyst close a session and return later to a report that continued in the background.
 
-### 2.3 Separation of Concerns
+The runtime should check access before loading history, resuming a run or releasing a saved result. Tools must independently check permissions on the data they read and the actions they perform. Permission to read a report does not imply permission to send it outside the organisation.
 
-Infrastructure, application logic, and domain-specific intelligence must remain separate.
+For tools that execute code, the planned sandbox should restrict filesystem access, outbound connections, CPU time and memory. Self-hosted Docker deployments will need isolation tests covering the host, other users and internal services.
 
-Albus should provide the infrastructure required to build intelligent applications, while consuming applications should implement their own business rules, workflows, domain knowledge, and application-specific behavior.
+### Preserve evidence as context grows
 
-### 2.4 Extensibility
+The harness should select the messages, definitions and source passages needed for the current task. When it summarises a long conversation, it should preserve the figures, dates and citations needed to verify the answer. Temporary calculations can expire with the task. Saving a preference across conversations should require permission.
 
-The framework should accommodate new capabilities, integrations, providers, and implementation strategies without requiring fundamental architectural changes.
+### Recover without repeating actions
 
-Interfaces and abstractions should make it possible to extend existing functionality or introduce new modules as requirements evolve.
+Long-running jobs should use background workers so that a monthly report leaves capacity for interactive requests. A checkpoint should record completed steps and their results. If a worker fails after retrieving sales figures, another worker should be able to resume the analysis after checking access.
 
-### 2.5 Application Independence
+Some failures leave the outcome uncertain. If a worker stops after sending a report but before recording delivery, the runtime should verify the delivery status or request review before retrying.
 
-Albus must remain independent of any particular consuming application.
+### Make performance and quality visible
 
-Framework components should not contain application-specific assumptions, hardcoded business rules, domain-specific entities, or dependencies on a particular application's internal architecture.
+Operators should be able to trace a request across agents, model calls, tool calls and retries. Telemetry should identify the component and version involved while excluding credentials, raw prompts, responses and tool payloads by default.
 
-### 2.6 Consistency
+Measure **cost per accepted answer** by dividing total operating cost, including retries and failed attempts, by the number of answers that pass the agreed checks. Compare this with the acceptance rate and response time on the same workload. A cheaper model can raise total cost if it causes enough retries.
 
-Shared infrastructure should provide consistent configuration, logging, exception handling, database access, API patterns, and integration interfaces across consuming applications.
+## 5. Modular adoption and technical direction
 
-Centralizing these capabilities reduces implementation inconsistencies and simplifies maintenance.
+Teams should be able to adopt Albus incrementally. An existing Python service can start with shared utilities, add the harness when it needs agent execution or call the HTTP API from its own interface. Teams building a new assistant can fork the reference application.
 
-### 2.7 Reliability
+| Component | Role |
+| --- | --- |
+| `albus-shared` | Configuration, structured logging, common exceptions and database sessions for Albus’s internal records. |
+| `albus-harness` | Agent development, model and tool integration, and workflow coordination using LangChain and LangGraph. |
+| Application API | FastAPI endpoints and Pydantic schemas for validated requests and complete or streamed responses. |
+| Reference client | A React and TypeScript interface for local development, testing and demonstrations. |
 
-Framework components should be designed with predictable behavior, proper error handling, resource management, security, testing, and operational reliability in mind.
+The initial stack uses Python 3.13+, `uv`, SQLAlchemy and PostgreSQL. Application teams connect their own data sources through scoped tools. For example, a read-only finance connector has its own permissions, separate from the database sessions Albus uses internally.
 
-Reliability should be treated as a foundational requirement rather than an afterthought.
+Three principles guide the design of these components.
 
-### 2.8 Maintainability
+- **Keep adoption lightweight.** A service that needs logging and configuration should be able to use `albus-shared` without installing an agent runtime or running a frontend.
+- **Keep integrations replaceable.** Isolate provider, storage and deployment choices behind documented interfaces. Support local and self-hosted use. For disconnected environments, identify every dependency that requires network access.
+- **Protect consuming applications as Albus evolves.** Test shared interfaces, document breaking changes and provide migration guidance. Add infrastructure when measured workloads justify the operational cost.
 
-The framework should prioritize clean architecture, readable code, clear documentation, automated testing, stable interfaces, and manageable dependencies.
+## 6. Development priorities and measures of success
 
-Changes to shared infrastructure should be introduced in a way that minimizes unintended impact on consuming applications.
+Albus is in active development. The shared Python packages, API and reference client form the current foundation. The Lead and Conversation agents are in development. Research and Application Planning agents are planned. The multi-agent workflow and shared runtime described above are design goals.
 
-### 2.9 Scalability
-
-Albus should provide architectural foundations capable of supporting growing workloads, increasing application complexity, and evolving deployment requirements.
-
-Scalability should be addressed through appropriate abstractions, asynchronous operations, resource management, concurrency controls, and extensible infrastructure—not unnecessary complexity during initial development.
-
-### 2.10 Lightweight Integration
-
-Consuming applications should be able to adopt only the capabilities they require.
-
-Optional integrations and advanced infrastructure should not unnecessarily increase installation complexity, dependency footprint, or operational requirements for applications that do not use them.
-
----
-
-## 3. Architectural Boundaries
-
-Albus is a backend infrastructure framework, not a complete intelligent assistant application.
-
-Its architecture should clearly distinguish between framework-level capabilities and application-specific responsibilities.
-
-### 3.1 Framework Responsibilities
-
-Albus is responsible for providing reusable foundational infrastructure, including:
-
-- API framework foundations and application lifecycle management.
-- Configuration management and environment handling.
-- Logging, exception handling, and shared utilities.
-- Database connectivity, session management, ORM infrastructure, and migration support.
-- Authentication and authorization infrastructure.
-- Model integration interfaces and provider encapsulators.
-- Model routing, load balancing, and resilience mechanisms.
-- Agent runtime abstractions and workflow integration.
-- Streaming infrastructure and standardized event interfaces.
-- Observability, metrics, tracing, and health monitoring.
-- Security utilities and optional sandboxing infrastructure.
-- Reusable developer tooling and integration patterns.
-
-These capabilities should be implemented as modular components with clearly defined interfaces.
-
-### 3.2 Consuming Application Responsibilities
-
-Applications built using Albus are responsible for their own application-specific functionality, including:
-
-- Business logic and domain rules.
-- Domain-specific knowledge and data models.
-- Application-specific agents, workflows, and decision-making.
-- Prompt engineering and domain instructions.
-- Application-specific API endpoints and functionality.
-- User-facing experiences and frontend implementations.
-- Application-specific integrations and external services.
-- Deployment configuration and operational requirements unique to the application.
-
-Albus may provide abstractions, interfaces, and reusable building blocks for these capabilities, but should not dictate their application-specific implementation.
-
-### 3.3 Optional Integrations
-
-Not every application requires the same infrastructure.
-
-Capabilities such as LangGraph integration, specific model providers, authentication providers, sandboxing, task queues, observability backends, and specialized database integrations should remain modular or optional wherever practical.
-
-The framework should avoid forcing consuming applications to adopt integrations they do not require.
-
-### 3.4 Reference Implementations
-
-Albus may include reference applications, examples, templates, and demonstration clients to showcase framework capabilities and validate integrations.
-
-These implementations are intended to demonstrate usage, serve as development and testing environments, and provide starting points for developers.
-
-They should not be confused with the core framework or become mandatory dependencies of consuming applications.
-
-### 3.5 Architectural Independence
-
-The framework should avoid unnecessary coupling to:
-
-- A single AI model or model provider.
-- A single agent framework.
-- A single database vendor.
-- A particular frontend technology.
-- A specific deployment environment.
-- A specific application domain.
-- A specific consuming application.
-
-The underlying infrastructure should remain adaptable as technologies and requirements evolve.
-
----
-
-## 4. Initial Technology Stack
-
-The initial technology stack is selected to provide a modern, maintainable, asynchronous-capable, and extensible foundation for Python-based intelligent applications.
-
-The stack represents the initial development direction rather than a permanent architectural limitation.
-
-| Technology | Purpose |
-|---|---|
-| Python 3.13+ | Primary programming language |
-| FastAPI | API infrastructure and HTTP application framework |
-| Pydantic | Data validation, typed schemas, and configuration |
-| SQLAlchemy | Database ORM and connectivity abstraction |
-| Alembic | Database schema migrations |
-| PostgreSQL | Primary reference database |
-| `asyncpg` | Asynchronous PostgreSQL connectivity |
-| `uv` | Python environment, dependency, and package management |
-| LangGraph | Optional agent workflow and orchestration integration |
-| Docker | Optional containerization and isolated execution infrastructure |
-| React | Reference frontend development |
-| TypeScript | Type-safe frontend development |
-| Vite | Frontend development and build tooling |
-
-### Technology Selection Principles
-
-The technology stack is selected with the following considerations:
-
-- Modern and actively maintained technologies.
-- Strong Python ecosystem compatibility.
-- Support for asynchronous execution where appropriate.
-- Clear abstractions and extensibility.
-- Production-oriented reliability and maintainability.
-- Developer productivity and ease of integration.
-- Compatibility with self-hosted, local, and air-gapped deployments where applicable.
-- Avoidance of unnecessary technology-specific coupling.
-
-### Initial Development Direction
-
-The initial implementation will prioritize Python-based backend infrastructure and reusable framework components.
-
-PostgreSQL will serve as the primary reference database for development and integration testing, while the database infrastructure should be designed around SQLAlchemy abstractions to avoid unnecessarily restricting future database support.
-
-FastAPI will provide the primary API foundation, with Pydantic supporting validation, structured configuration, and typed interfaces.
-
-Model integrations and agent orchestration will be developed behind reusable abstractions. LangGraph will be supported as an integration rather than treated as a mandatory dependency of the entire framework.
-
-Docker-based infrastructure and a React/TypeScript reference frontend will support integration testing, demonstration, and development of example applications. They will remain separate from the core Python framework wherever possible.
-
----
-
-## 5. Long-Term Direction
-
-Albus will evolve incrementally from a foundational collection of shared backend utilities into a comprehensive modular infrastructure framework for intelligent assistants.
-
-Development will prioritize stable interfaces, practical reusability, modular integrations, automated testing, documentation, and real-world validation through independent consuming applications.
-
-The long-term objective is to establish a framework that allows developers to rapidly create new intelligent applications while maintaining consistent, reliable, and reusable backend infrastructure across projects.
-
-**Albus should serve as the infrastructure foundation—not the application itself.**
+| Priority | Evidence of progress |
+| --- | --- |
+| Demonstrate reuse | Build a second workflow in a different domain. Compare engineering hours, time to first usable release and changes to shared code against a comparable standalone build. |
+| Validate access and recovery | Run overlapping conversations, test denied tool access and interrupt workers. Verify that users see only authorised results and that retries do not duplicate completed actions. |
+| Validate answer quality | Compare agent versions on the same cases. Track accuracy, citation quality, acceptance rate, latency and total cost per accepted answer. |
+| Validate capacity | Test 10 users on one deployment for v1 and 100 daily active users for v2. Measure peak simultaneous sessions and agent runs separately. Both figures are targets awaiting validation. |
+
+The clearest sign of success is what the next application team has to build. Its work should centre on specialist agents, trusted data, business rules and evaluation. Improvements to the backend should reach that team through a package or service upgrade, without requiring a rewrite of its workflows.
+
+## Related documents
+
+- [Root README](../README.md) — installation, package reuse and local development.
+- [Development roadmap](development-roadmap.md) — milestones and planned capabilities.
+- [Technical blueprint](albus-blueprint.pdf) — architecture and implementation approach.
+- [Executive summary](albus-executive-summary.pdf) — business case and adoption criteria.
