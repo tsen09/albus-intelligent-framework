@@ -2,8 +2,8 @@
 
 import os
 from pydantic import Field, NonNegativeInt, PositiveInt, field_validator
-
-from deerflow.config.prompt_overlay import PromptOverlay
+from .base import ConfigModel, Name
+from .prompt_settings import PromptOverlay
 
 
 def _env_int(name: str, default: int, *, minimum: int = 1) -> int:

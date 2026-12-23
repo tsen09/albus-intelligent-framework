@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from deerflow.config.prompt_overlay import PromptOverlay
+from .prompt_settings import PromptOverlay
 
-if TYPE_CHECKING:
-    from deerflow.config.app_config import AppConfig
+# if TYPE_CHECKING:
+#     from deerflow.config.app_config import AppConfig
 
 ReasoningEffort = Literal["low", "medium", "high"] | str
 
@@ -47,13 +47,13 @@ def _env_optional_str(name: str) -> str | None:
     return cleaned or None
 
 
-class SubagentConfig(BaseModel):
+class SubagentSettings(BaseModel):
     """Configuration for a subagent."""
 
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
-    name: str = Field(..., min_length=1, description="Unique identifier for the subagent.")
-    description: str = Field(..., min_length=1, description="When to delegate to this subagent.")
+    name: str = Field("Conversation Agent", min_length=1, description="Unique identifier for the subagent.")
+    description: str = Field("Base Subagent to Maintain a Conversation with User", min_length=1, description="When to delegate to this subagent.")
     system_prompt: str | None = Field(default=None)
     tools: list[str] | None = Field(default=None)
     disallowed_tools: list[str] | None = Field(
@@ -98,40 +98,40 @@ class SubagentConfig(BaseModel):
         return list(dict.fromkeys(cleaned))
 
 
-def _default_model_name(app_config: "AppConfig") -> str:
-    if not app_config.models:
-        raise ValueError("No chat models are configured. Please configure at least one model in config.yaml.")
-    return app_config.models[0].name
-
-
-def resolve_subagent_model_name(
-    config: SubagentConfig,
-    parent_model: str | None,
-    *,
-    app_config: "AppConfig | None" = None,
-) -> str:
-    """Resolve the effective model name a subagent should use."""
-    if config.model != "inherit":
-        return config.model
-
-    if parent_model is not None and parent_model.strip():
-        return parent_model.strip()
-
-    if app_config is None:
-        from deerflow.config import get_app_config
-
-        app_config = get_app_config()
-    return _default_model_name(app_config)
-
-
-def resolve_subagent_skills(
-    config: SubagentConfig,
-    parent_available_skills: Iterable[str] | None,
-) -> list[str] | None:
-    """Resolve the effective subagent skill allowlist."""
-    if config.skills is not None:
-        return list(dict.fromkeys(config.skills))
-    if parent_available_skills is None:
-        return None
-    cleaned = [item.strip() for item in parent_available_skills if item and item.strip()]
-    return list(dict.fromkeys(cleaned))
+# def _default_model_name(app_config: "AppConfig") -> str:
+#     if not app_config.models:
+#         raise ValueError("No chat models are configured. Please configure at least one model in config.yaml.")
+#     return app_config.models[0].name
+#
+#
+# def resolve_subagent_model_name(
+#     config: SubagentConfig,
+#     parent_model: str | None,
+#     *,
+#     app_config: "AppConfig | None" = None,
+# ) -> str:
+#     """Resolve the effective model name a subagent should use."""
+#     if config.model != "inherit":
+#         return config.model
+#
+#     if parent_model is not None and parent_model.strip():
+#         return parent_model.strip()
+#
+#     if app_config is None:
+#         from deerflow.config import get_app_config
+#
+#         app_config = get_app_config()
+#     return _default_model_name(app_config)
+#
+#
+# def resolve_subagent_skills(
+#     config: SubagentConfig,
+#     parent_available_skills: Iterable[str] | None,
+# ) -> list[str] | None:
+#     """Resolve the effective subagent skill allowlist."""
+#     if config.skills is not None:
+#         return list(dict.fromkeys(config.skills))
+#     if parent_available_skills is None:
+#         return None
+#     cleaned = [item.strip() for item in parent_available_skills if item and item.strip()]
+#     return list(dict.fromkeys(cleaned))

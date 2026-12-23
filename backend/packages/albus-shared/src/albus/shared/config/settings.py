@@ -18,7 +18,8 @@ from albus.shared.config.schemas import (
     LoggingSettings,
     ModelProfile,
     Name,
-    FrontendSettings
+    FrontendSettings,
+    SubagentSettings
 )
 
 
@@ -34,6 +35,7 @@ class Settings(ConfigModel):
     logging: LoggingSettings
     llm: LLMSettings
     agents: dict[Name, AgentSettings]
+    subagents: dict[Name, SubagentSettings]
     _api_keys: dict[str, SecretStr] = PrivateAttr(default_factory=dict)
 
     @model_validator(mode="after")
