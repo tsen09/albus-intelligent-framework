@@ -40,10 +40,10 @@ max_output_tokens = 1024
 # Agent Configuration
 # ----------------------------------------------------------------------------
 
-[agents.albus_lead]
+[lead_agent]
 model_profile = "fixture"
 streaming_enabled = false
 
-[agents.conversation_agent]
+[subagents.conversation_agent]
 model_profile = "fixture"
 streaming_enabled = false

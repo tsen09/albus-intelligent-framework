@@ -12,8 +12,7 @@ from .logging_settings import LoggingSettings
 from .database_settings import DatabaseSettings
 from .frontend_settings import FrontendSettings
 from .prompt_settings import PromptOverlay
-from .lead_agent_settings import AgentSettings, LeadAgentSettings
-from .subagent_settings import SubagentSettings
+from .agent_settings import AgentSettings, LeadAgentSettings, SubagentSettings
 
 __all__ = [
     "ApplicationSettings",
