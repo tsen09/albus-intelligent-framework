@@ -1,34 +1,31 @@
 """Albus technical dialogue. The caller owns history and request context."""
 
 import asyncio
-from collections.abc import AsyncIterator, Iterator, Sequence
-from contextlib import aclosing, contextmanager
+from collections.abc import AsyncIterator, Sequence
+from contextlib import aclosing
 from dataclasses import dataclass
 from pathlib import Path
-from time import perf_counter
 from typing import Literal
 
 from albus.agents.base import BaseAgent
+from albus.agents.middleware.tool_events import tool_events
+from albus.agents.utils import load_instructions
+from albus.agents.utils import History, build_messages, final_text, text_delta
+from albus.models.factory import build_model
 from albus.shared.config.loader import ConfigurationError
 from albus.shared.config.settings import Settings, get_settings
-from albus.shared.logging import get_logger
 from langchain.agents import create_agent
 from langchain.agents.middleware import (
     ModelCallLimitMiddleware,
     ToolCallLimitMiddleware,
-    wrap_tool_call,
 )
-from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 from langchain_core.tools import BaseTool
-from langgraph.config import get_stream_writer
 from structlog.stdlib import BoundLogger
 
 from .prompt import CONVERSATION_AGENT_SYSTEM_PROMPT
 
 AGENT_NAME = "conversation_agent"
 DEFAULT_DIR = Path(__file__).resolve().parent
-type History = Sequence[HumanMessage | AIMessage]
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,92 +34,6 @@ class ConversationEvent:
 
     event: Literal["token", "tool_start", "tool_end"]
     content: str
-
-
-def _read_instructions(path: Path) -> str:
-    content = path.read_text(encoding="utf-8").strip()
-    if not content:
-        raise ValueError(f"Empty instruction file: {path}")
-    return content
-
-
-def _messages(question: str, history: History) -> list[BaseMessage]:
-    if not question.strip() or "\x00" in question:
-        raise ValueError("Expected a non-blank question without null bytes")
-    return [*history, HumanMessage(content=question)]
-
-
-def _final_text(message: BaseMessage) -> str:
-    if (
-        not isinstance(message, AIMessage)
-        or message.tool_calls
-        or message.invalid_tool_calls
-    ):
-        raise RuntimeError("Expected a final assistant message")
-    text = message.text
-    if not text.strip() or "\x00" in text:
-        raise RuntimeError("Invalid assistant text")
-    return text
-
-
-def _build_model(settings: Settings) -> BaseChatModel:
-    """Build the client only when this optional subagent is instantiated."""
-    profile = settings.model_for(AGENT_NAME)
-    if profile.provider != "openrouter":
-        raise ConfigurationError(
-            f"Unsupported conversation_agent provider '{profile.provider}'. "
-            "Configure an OpenRouter model profile."
-        )
-    from langchain_openrouter import ChatOpenRouter
-
-    key = settings.api_key_for(AGENT_NAME)
-    if key is None:
-        raise ConfigurationError("Missing OpenRouter credential for conversation_agent")
-
-    provider = settings.llm.providers[profile.provider]
-    options = {}
-    if provider.base_url:
-        options["base_url"] = str(provider.base_url)
-
-    return ChatOpenRouter(
-        api_key=key,
-        model=profile.model,
-        max_tokens=profile.max_output_tokens,
-        max_retries=settings.llm.max_retries,
-        timeout=max(1, round(settings.llm.timeout_seconds * 1000)),  # milliseconds
-        temperature=getattr(profile, "temperature", 1.0),
-        **options,
-    )
-
-
-def _tool_events(log: BoundLogger):
-    @wrap_tool_call
-    async def report_tool(request, handler):
-        # Keep arguments, tool responses and exception messages private.
-        label = "Web search" if request.tool_call["name"] == "tavily_search" else "Tool"
-        write = get_stream_writer()
-        start = perf_counter()
-        log.info("chat.tool.started", tool=label)
-        write(ConversationEvent("tool_start", label))
-        outcome = "failed"
-        try:
-            result = await handler(request)
-            if not isinstance(result, ToolMessage) or result.status != "error":
-                outcome = "completed"
-            return result
-        except asyncio.CancelledError:
-            outcome = "cancelled"
-            raise
-        finally:
-            emit = log.warning if outcome == "failed" else log.info
-            emit(
-                f"chat.tool.{outcome}",
-                tool=label,
-                duration_ms=round((perf_counter() - start) * 1000, 2),
-            )
-            write(ConversationEvent("tool_end", f"{label} {outcome}"))
-
-    return report_tool
 
 
 class ConversationAgent(BaseAgent):
@@ -173,13 +84,11 @@ class ConversationAgent(BaseAgent):
             if display_name is not None
             else (getattr(config, "display_name", None) or "Conversation Agent"),
             description=description,
+            logger=logger,
         )
         if not 0 <= search_limit <= 2:
             raise ValueError("search_limit must be between 0 and 2")
 
-        self._log = (
-            logger if logger is not None else get_logger("albus.backend")
-        ).bind(agent=self.name)
         self._timeout = config.execution_timeout_seconds
         self._streaming = config.streaming_enabled
         # Graph steps also include middleware and tools. Limit model calls separately.
@@ -211,25 +120,11 @@ class ConversationAgent(BaseAgent):
             if agents_md_path is not None
             else Path(instructions_dir) / "AGENTS.md"
         )
-        sections.append(f"## AGENTS.md\n{_read_instructions(agents_file)}")
-
-        # Only load trusted instructions explicitly selected by the application.
-        # A single Markdown file is a bundle. A directory uses named SKILL.md files.
-        names = getattr(config, "skills", None)
-        if skills_path is not None and names != []:
-            source = Path(skills_path).expanduser().resolve(strict=True)
-            if source.is_dir():
-                available = {
-                    path.parent.name: path
-                    for path in source.glob("*/SKILL.md")
-                    if path.is_file() and path.resolve().is_relative_to(source)
-                }
-                for name in sorted(available) if names is None else names:
-                    if name not in available:
-                        raise ConfigurationError(f"Missing skill '{name}' in {source}")
-                    sections.append(f"## {name}\n{_read_instructions(available[name])}")
-            else:
-                sections.append(f"## Skills\n{_read_instructions(source)}")
+        sections.append(
+            load_instructions(
+                agents_file, skills_path=skills_path, skills=config.skills
+            )
+        )
         if has_search:
             sections.append(
                 f"Tavily is available. Maximum searches this turn: {search_limit}."
@@ -252,35 +147,16 @@ class ConversationAgent(BaseAgent):
                         exit_behavior="continue",
                     )
                 )
-            middleware.append(_tool_events(self._log))
+            middleware.append(tool_events(self._log, ConversationEvent))
 
         self._agent = create_agent(
             name=self.name,
-            model=_build_model(settings),
+            model=build_model(settings, self.name),
             tools=tools,
             system_prompt=config.prompt_overlay.apply("\n\n".join(sections)),
             middleware=middleware,
         )
         self._log.info("chat.agent.ready", search_enabled=has_search)
-
-    @contextmanager
-    def _run(self, mode: str, history: History) -> Iterator[None]:
-        log = self._log.bind(response_mode=mode)
-        start = perf_counter()
-        log.info("chat.generation.started", history_messages=len(history))
-        try:
-            yield
-        except (GeneratorExit, asyncio.CancelledError):
-            log.info("chat.generation.cancelled")
-            raise
-        except Exception as exc:
-            log.error("chat.generation.failed", error_type=type(exc).__name__)
-            raise
-        else:
-            log.info(
-                "chat.generation.completed",
-                duration_ms=round((perf_counter() - start) * 1000, 2),
-            )
 
     async def ainvoke(self, question: str, *, history: History = ()) -> str:
         """Answer a delegated question using the existing conversation API."""
@@ -291,10 +167,10 @@ class ConversationAgent(BaseAgent):
         with self._run("json", history):
             async with asyncio.timeout(self._timeout):
                 result = await self._agent.ainvoke(
-                    {"messages": _messages(question, history)},
+                    {"messages": build_messages(question, history)},
                     config={"recursion_limit": self._recursion_limit},
                 )
-                return _final_text(result["messages"][-1])
+                return final_text(result["messages"][-1])
 
     async def astream(
         self, question: str, *, history: History = ()
@@ -309,7 +185,7 @@ class ConversationAgent(BaseAgent):
         with self._run("sse", history):
             deadline = asyncio.get_running_loop().time() + self._timeout
             stream = self._agent.astream(
-                {"messages": _messages(question, history)},
+                {"messages": build_messages(question, history)},
                 config={"recursion_limit": self._recursion_limit},
                 stream_mode=["messages", "custom", "values"],
             )
@@ -329,22 +205,13 @@ class ConversationAgent(BaseAgent):
                         last = data["messages"][-1]
                     elif mode == "messages":
                         chunk, metadata = data
-                        if metadata.get("langgraph_node") != "model" or not isinstance(
-                            chunk, AIMessage
-                        ):
-                            continue
-                        text = chunk.text
-                        if (
-                            text
-                            and not chunk.tool_calls
-                            and not chunk.invalid_tool_calls
-                        ):
-                            if "\x00" in text:
-                                raise RuntimeError("Invalid assistant delta")
-                            emitted = True
-                            yield ConversationEvent("token", text)
+                        if metadata.get("langgraph_node") == "model":
+                            text = text_delta(chunk)
+                            if text:
+                                emitted = True
+                                yield ConversationEvent("token", text)
             if last is None:
                 raise RuntimeError("No final state")
-            final = _final_text(last)
+            final = final_text(last)
             if not emitted:
                 yield ConversationEvent("token", final)

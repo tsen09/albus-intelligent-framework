@@ -2,9 +2,9 @@
 
 from pydantic import ConfigDict, Field, PositiveInt, field_validator
 
-from .agent_settings import AgentSettings
-from .base import Name
-from .prompt_settings import PromptOverlay
+from .base import AgentSettings
+from albus.shared.config.schemas.base import Name
+from albus.shared.config.schemas.prompt_settings import PromptOverlay
 
 
 class SubagentSettings(AgentSettings):
