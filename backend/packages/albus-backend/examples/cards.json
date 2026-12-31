@@ -1,0 +1,24 @@
+[
+  {
+    "kind": "subagent",
+    "id": "3d4e7ab5-6324-4c51-9930-18c55f84326b",
+    "name": "conversation_agent",
+    "display_name": "Conversation Agent",
+    "description": "Answers questions and uses tools to look up current information.",
+    "icon_key": "message-circle",
+    "category": "Conversation",
+    "status": "active",
+    "sort_order": 10
+  },
+  {
+    "kind": "tool",
+    "id": "bd018f76-0df3-4c54-9bf0-dc4c23f3e746",
+    "name": "tavily_search",
+    "display_name": "Tavily Search",
+    "description": "Searches the web for sources relevant to a question.",
+    "icon_key": "search",
+    "category": "Web search",
+    "status": "active",
+    "sort_order": 20
+  }
+]
