@@ -1,5 +1,12 @@
-"""Public user models."""
+"""Public Albus models."""
 
+from .agents import (
+    RegistryMixin,
+    RegistryStatus,
+    SubagentRegistry,
+    SubagentTool,
+    ToolRegistry,
+)
 from .users import (
     TokenPurpose,
     UserActionToken,
@@ -13,7 +20,12 @@ from .users import (
 )
 
 __all__ = [
+    "RegistryMixin",
+    "RegistryStatus",
+    "SubagentRegistry",
+    "SubagentTool",
     "TokenPurpose",
+    "ToolRegistry",
     "UserAPIKey",
     "UserActionToken",
     "UserIdentity",
