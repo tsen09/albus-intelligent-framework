@@ -1,0 +1,39 @@
+# Albus Backend | Reusable application infrastructure
+
+[project]
+name = "albus-backend"
+version = "0.1.0"
+description = "Reusable database models, services and FastAPI routers for the Albus Intelligent Application Framework."
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT"
+authors = [{ name = "Tanmoy Sen" }]
+keywords = ["albus", "fastapi", "sqlalchemy", "postgresql", "asyncio"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+dependencies = [
+    "albus-shared",
+    "asyncpg>=0.30",
+    "fastapi>=0.115",
+    "pydantic>=2.10,<3",
+    "sqlalchemy[asyncio]>=2.0,<3",
+]
+
+[tool.uv.sources]
+albus-shared = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14"]
+build-backend = "uv_build"
+
+# Keep the shared albus namespace open to sibling distributions.
+[tool.uv.build-backend]
+module-name = "albus.backend"

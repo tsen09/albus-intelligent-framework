@@ -12,11 +12,11 @@ fi
 cd "$PROJECT_ROOT/backend"
 export UV_PROJECT_ENVIRONMENT="$PWD/.venv"
 PYTHON="$UV_PROJECT_ENVIRONMENT/bin/python"
-packages=(packages/albus-shared packages/albus-harness)
+packages=(packages/albus-shared packages/albus-harness packages/albus-backend)
 
 print_banner
 print_section "1. Checking Albus project files"
-for file in pyproject.toml packages/albus-shared/pyproject.toml packages/albus-harness/pyproject.toml; do
+for file in pyproject.toml packages/albus-shared/pyproject.toml packages/albus-harness/pyproject.toml packages/albus-backend/pyproject.toml; do
     if [[ ! -f "$file" ]]; then
         log_error "Missing backend/$file"
         exit 1
