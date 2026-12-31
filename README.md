@@ -30,7 +30,8 @@
 
 A finance assistant, a legal research tool and a coding agent all need to manage permissions, keep conversations separate and recover when a task fails. Albus aims to let teams build and maintain those capabilities once. Application developers supply the specialist agents, trusted data sources, business rules and tests that define a good answer.
 
-> **Project status** — Albus is in active development. The repository includes a FastAPI application, a local chat client and two reusable Python packages. The Lead and Conversation agents are in development. The multi-agent example and shared runtime below describe the target design.
+> **Project Status — Alpha**  
+> Albus is currently in the alpha phase of active development. The codebase is evolving rapidly, and architectural changes, API revisions and breaking changes are expected as the framework matures. Features, interfaces and documentation may change frequently. The project is intended for early exploration, experimentation and development, with production readiness planned for future releases.
 
 ## The agent harness
 
